@@ -8,4 +8,9 @@ self.GAMES = [
     ...'sun jet moon star bus van sky dog flag taxi train plane rocket wheel zoo queen'.split(' '),
     'count-1-3', 'count-1-5', 'count-4-6', 'count-5-8', 'count-6-10', 'count-1-10', 'aboard', 'your-name',
   ].map(f => `voice/${f}.mp3`) },
+  { id: 'rocket-countdown', name: 'Rocket countdown', color: '#7a35b0', ink: '#ffffff', files: [
+    ...Array.from({ length: 20 }, (_, i) => i + 1).flatMap(n => [`find-${n}`, `thats-${n}`, `name-${n}`]),
+    ...'moon mercury venus mars jupiter saturn uranus neptune'.split(' ').flatMap(p => [p, `made-it-${p}`]),
+    'launch', 'blast-off', 'all',
+  ].map(f => `voice/${f}.mp3`) },
 ];

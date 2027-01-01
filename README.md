@@ -16,9 +16,9 @@ Toddler games in one iPad home-screen app. Plain HTML, no build step. Works offl
 
 Games should be for non-readers: big targets, spoken words, no timers, nothing to lose, no outside links.
 
-## Letter train voice
+## Voices
 
-The clips in `games/letter-train/voice` were made with the Kokoro voice model by `tools/letter-train-voice.py`. Press and hold the person button in the game to record your own voice over the finished words. Those recordings stay on the iPad and are never in this repo. "Save a copy" there moves them to another device.
+The clips in `games/letter-train/voice` and `games/rocket-countdown/voice` were made with the Kokoro voice model by `tools/voice.py`. In Letter train, press and hold the person button to record your own voice over the finished words. Those recordings stay on the iPad and are never in this repo. "Save a copy" there moves them to another device.
 
 ## Run it
 

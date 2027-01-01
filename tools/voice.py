@@ -1,10 +1,10 @@
-"""Makes the spoken clips for Letter Train with the Kokoro voice model.
+"""Makes the spoken clips for the games with the Kokoro voice model.
 
 Only needed to change the voice or add words; the clips are already in the repo.
   pip install kokoro-onnx soundfile praat-parselmouth        (and have ffmpeg)
   Download kokoro-v1.0.onnx and voices-v1.0.bin from
   https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
-  python3 tools/letter-train-voice.py <folder with those two files> [clip ...]
+  python3 tools/voice.py <folder with those two files> <game id> [clip ...]
 """
 import subprocess, sys, tempfile
 from pathlib import Path
@@ -17,7 +17,8 @@ VOICE, SPEED, BEAT = 'af_heart', .85, 1.0
 LETTERS = dict(a='ˈA', b='bˈi', c='sˈi', d='dˈi', e='ˈi', f='ˈɛf', g='ʤˈi', h='ˈAʧ', i='ˈI', j='ʤˈA',
   k='kˈA', l='ˈɛl', m='ˈɛm', n='ˈɛn', o='ˈO', p='pˈi', q='kjˈu', r='ˈɑɹ', s='ˈɛs', t='tˈi', u='jˈu',
   v='vˈi', w='dˈʌbᵊlju', x='ˈɛks', y='wˈI', z='zˈi')
-NUMBERS = 'one two three four five six seven eight nine ten'.split()
+NUMBERS = '''one two three four five six seven eight nine ten eleven twelve thirteen
+  fourteen fifteen sixteen seventeen eighteen nineteen twenty'''.split()
 WORDS = 'sun jet moon star bus van sky dog flag taxi train plane rocket wheel zoo queen'.split()
 COUNTS = [(1, 3), (1, 5), (4, 6), (5, 8), (6, 10), (1, 10)]
 PHRASES = {'aboard': 'All aboard the train!', 'your-name': "That's your name!"}
@@ -25,14 +26,25 @@ PHRASES = {'aboard': 'All aboard the train!', 'your-name': "That's your name!"}
 CLIPS = {k: (v, False) for k, v in PHRASES.items()}
 for k, v in LETTERS.items():
     CLIPS |= {f'find-{k}': (f'kæn ju fˈInd ðə lˈɛTəɹ {v}?', True), f'thats-{k}': (f'ðˈæts {v}.', True), f'name-{k}': ([k], 'paced')}
+ROCKET = {}
 for i, w in enumerate(NUMBERS, 1):
-    CLIPS |= {f'find-{i}': (f'Can you find the number {w}?', False), f'thats-{i}': (f"That's {w}.", False),
+    said = {f'find-{i}': (f'Can you find the number {w}?', False), f'thats-{i}': (f"That's {w}.", False),
       f'name-{i}': ([w], 'paced')}
+    ROCKET |= said
+    if i <= 10: CLIPS |= said
 for a, b in COUNTS: CLIPS[f'count-{a}-{b}'] = (NUMBERS[a - 1:b], 'paced')
 for w in WORDS: CLIPS[w] = ([*w, w], 'paced')  # "S ... U ... N ... Sun!"
 
-models, only = Path(sys.argv[1]), sys.argv[2:]
-out = Path(__file__).resolve().parent.parent / 'games/letter-train/voice'
+PLACES = 'moon mercury venus mars jupiter saturn uranus neptune'.split()
+ROCKET |= {'launch': ('Press the button to launch!', 'lively'), 'blast-off': ('Blast off!', 'lively'),
+  'all': ('Wow! You went to all of them!', 'lively')}
+for w in PLACES:
+    the = 'the Moon' if w == 'moon' else w.capitalize()
+    ROCKET |= {w: ([w], 'paced'), f'made-it-{w}': (f'You made it to {the}!', 'lively')}
+
+models, game, only = Path(sys.argv[1]), sys.argv[2], sys.argv[3:]
+CLIPS = {'letter-train': CLIPS, 'rocket-countdown': ROCKET}[game]
+out = Path(__file__).resolve().parent.parent / 'games' / game / 'voice'
 out.mkdir(parents=True, exist_ok=True)
 tts = Kokoro(str(models / 'kokoro-v1.0.onnx'), str(models / 'voices-v1.0.bin'))
 
@@ -63,20 +75,30 @@ def part(x):
 # The model says everything evenly, so the cheer is added here: (how far through the word, pitch in Hz).
 CHEER, STRETCH = [(0, 270), (.28, 410), (.5, 360), (1, 215)], 1.2
 
-def cheer(a, rate):
+def bend(a, rate, shape, stretch):
+    """Gives the sound a new pitch: shape(how far through, old pitch, middle pitch) -> Hz."""
     sound = parselmouth.Sound(a.astype(float), rate)
     f = sound.to_pitch(pitch_floor=100, pitch_ceiling=500)
-    t = f.xs()[f.selected_array['frequency'] > 0]
+    hz = f.selected_array['frequency']
+    t, hz = f.xs()[hz > 0], hz[hz > 0]
     edit = call(sound, 'To Manipulation', .01, 100, 500)
-    pitch = call('Create PitchTier', 'cheer', 0, sound.duration)
-    for at in np.linspace(0, 1, 30):
-        call(pitch, 'Add point', t[0] + at * (t[-1] - t[0]), float(np.interp(at, *zip(*CHEER))))
+    pitch = call('Create PitchTier', 'bent', 0, sound.duration)
+    for at, old in zip(t, hz):
+        call(pitch, 'Add point', at, float(shape((at - t[0]) / (t[-1] - t[0]), old, np.median(hz))))
     length = call('Create DurationTier', 'longer', 0, sound.duration)
-    call(length, 'Add point', 0, STRETCH)
+    call(length, 'Add point', 0, stretch)
     call([edit, pitch], 'Replace pitch tier')
     call([edit, length], 'Replace duration tier')
     out = call(edit, 'Get resynthesis (overlap-add)').values[0]
     return out / np.abs(out).max()
+
+def cheer(a, rate):
+    return bend(a, rate, lambda at, old, mid: np.interp(at, *zip(*CHEER)), STRETCH)
+
+def lively(text):
+    """A whole sentence with its own ups and downs made bigger and higher."""
+    a, rate = speak(text, False)
+    return bend(a, rate, lambda at, old, mid: np.clip(1.3 * mid * (old / mid) ** 1.7, 150, 430), 1.05), rate
 
 def paced(parts):
     """One part every BEAT seconds. The game hops a train car on each beat, so keep BEAT the same there."""
@@ -90,7 +112,7 @@ def paced(parts):
 
 for name, (text, sounds) in CLIPS.items():
     if only and name not in only: continue
-    a, rate = paced(text) if sounds == 'paced' else speak(text, sounds)
+    a, rate = paced(text) if sounds == 'paced' else lively(text) if sounds == 'lively' else speak(text, sounds)
     a = a / np.abs(a).max() * .9
     with tempfile.NamedTemporaryFile(suffix='.wav') as f:
         sf.write(f.name, a, int(rate))

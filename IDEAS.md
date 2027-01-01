@@ -1,6 +1,6 @@
 # Future game ideas
 
-Games for learning to recognize letters and numbers, themed on space, airplanes and trains. Letter Train is built; the rest are not.
+Games for learning to recognize letters and numbers, themed on space, airplanes and trains. Letter Train and Rocket Countdown are built; the rest are not.
 
 For all of them: work on about 4 letters or numbers at a time, and bring back the missed ones more often.
 
@@ -13,12 +13,12 @@ Still to try:
 - Numbers up to 20
 - A parent's own voice for the letters and questions too, not just the finished words
 
-## Rocket Countdown
+## Rocket Countdown (built: `games/rocket-countdown`)
 
-A rocket sits on the pad with the numbers 1 to 10 scattered around it. Tap them in order to load fuel, then count down 10 to 1 for blastoff. Each launch can reach a new planet.
+Still to try:
 
-- **Teaches:** recognizing numbers and their order
-- **Grows:** 1 to 5 → 1 to 10 → up to 20
+- He taps the numbers backwards for the countdown himself
+- A parent's own voice for "Blast off!"
 
 ## Airport Gates
 
