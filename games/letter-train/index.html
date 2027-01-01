@@ -33,8 +33,12 @@ header button[aria-pressed=true].mode{background:var(--ink);color:#fff}
 /* The line: the train stands on it, and its picture comes up behind */
 #line{position:relative;display:grid;align-items:end;overflow:hidden;background:linear-gradient(#bfe6ff 0 calc(100% - 46px),#5fbf5a calc(100% - 46px))}
 #rail{position:absolute;left:0;right:0;bottom:22px;height:15px;border-top:6px solid var(--ink);background:repeating-linear-gradient(90deg,#8a5a3a 0 16px,transparent 16px 38px)}
-#pic{position:absolute;inset:10px 0 calc(var(--u)*1.2 + 40px);display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;font-size:clamp(28px,6vw,56px);line-height:1.1;letter-spacing:.08em}
-#pic svg{animation:rise .7s cubic-bezier(.3,1.5,.6,1) both}
+/* Picture and word get fixed areas of their own. Sizing the picture by percentage in a grid row let it cover the word in Safari. */
+#pic{--w:clamp(26px,5.5vw,52px);position:absolute;inset:8px 0 calc(var(--u) + 42px)}
+#pic svg{position:absolute;left:0;top:0;width:100%;height:calc(100% - var(--w)*1.35 - 6px);overflow:hidden;animation:rise .7s cubic-bezier(.3,1.5,.6,1) both}
+#pic.num svg{height:100%}
+#pic.done svg{animation:cheer .7s ease-in-out}
+#pic span{position:absolute;left:0;right:0;bottom:0;height:calc(var(--w)*1.35);text-align:center;font-size:var(--w);line-height:1.35;letter-spacing:.08em;white-space:nowrap}
 #train{position:relative;margin:0 auto 35px;display:flex;align-items:flex-end;transition:transform 1.5s cubic-bezier(.2,.7,.3,1)}
 #train.in{transform:translateX(100vw);transition:none}
 #train.out{transform:translateX(-110vw);transition:transform 2.4s cubic-bezier(.6,0,.9,.6)}
@@ -78,6 +82,7 @@ dialog button[value=ok]{background:var(--ink);color:#fff}
 #voice .rec.on{background:#c81e18;color:#fff}
 @media(max-width:480px){#voice li{flex-wrap:wrap}#voice li span{flex:1 0 100%}#voice li button{flex:1;padding:0 12px}#voice .rec{min-width:88px}#voice section{padding-inline:12px}}
 @keyframes rise{from{transform:scale(0)}}
+@keyframes cheer{30%{transform:scale(.9)}65%{transform:scale(1.08) rotate(3deg)}}
 @keyframes hop{50%{transform:translateY(-22%)}}
 @keyframes glow{from{transform:scale(.96)}to{transform:scale(1.04)}}
 @keyframes puff{from{opacity:1;transform:scale(.3)}to{opacity:0;transform:translate(30px,-50px) scale(1.5)}}
@@ -236,7 +241,9 @@ function slots(){load.items.forEach((s,i)=>{if(i<at)return;const el=$('s'+i);el.
 function arrive(){
   run++;clearTimeout(idle);hush();
   load=next();last=load.key;at=0;misses=0;busy=true;
-  $('pic').innerHTML='';$('yard').innerHTML='';
+  // The picture is there from the start; the written word waits until the end so it can't give the letters away.
+  $('pic').className='';$('pic').innerHTML=mode==='num'?'':`<svg viewBox="0 0 100 100" role="img" aria-label="${PIC[load.key]?load.key:'star'}">${PIC[load.key]||starPic}</svg>`;
+  $('yard').innerHTML='';
   const T=$('train');T.className='in';
   T.innerHTML=`<button id="engine" aria-label="Say it again"><svg viewBox="0 0 130 100" aria-hidden="true">${engine}</svg></button>`+load.items.map((s,i)=>`<div class="slot" id="s${i}"></div>`).join('');
   $('engine').onclick=()=>{if(!going)return start();restart($('engine'),'hop');puff();if(!busy)ask()};
@@ -297,9 +304,9 @@ async function depart(me){
   const spoken=load.key==='your-name'?null:say(load.key);
   for(let i=0;i<n;i++){restart($('s'+i),'hop');if(!spoken)tone(440+i*55);await wait(step);if(me!==run)return}
   const last=+load.items[n-1];
-  $('pic').innerHTML=num?`<svg viewBox="0 0 ${Math.min(last,5)*50} ${last>5?100:50}" role="img" aria-label="${last} stars">${Array.from({length:last},(_,i)=>`<g transform="translate(${i%5*50+2} ${(i/5|0)*50+2}) scale(.46)">${starPic}</g>`).join('')}</svg>`
-    :`<svg viewBox="0 0 100 100" aria-hidden="true">${PIC[load.key]||starPic}</svg><span></span>`;
-  if(!num)$('pic').lastChild.textContent=load.items.join('').toUpperCase();
+  if(num)$('pic').innerHTML=`<svg viewBox="0 0 ${Math.min(last,5)*50} ${last>5?100:50}" role="img" aria-label="${last} stars">${Array.from({length:last},(_,i)=>`<g transform="translate(${i%5*50+2} ${(i/5|0)*50+2}) scale(.46)">${starPic}</g>`).join('')}</svg>`;
+  else{const t=document.createElement('span');t.textContent=load.items.join('').toUpperCase();$('pic').append(t)}
+  $('pic').className=num?'num':'done';
   if(spoken)await spoken;else await say(load.key);
   if(me!==run)return;
   await say('aboard');if(me!==run)return;
