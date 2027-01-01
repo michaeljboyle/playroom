@@ -1,14 +1,15 @@
 """Makes the spoken clips for Letter Train with the Kokoro voice model.
 
 Only needed to change the voice or add words; the clips are already in the repo.
-  pip install kokoro-onnx soundfile        (and have ffmpeg)
+  pip install kokoro-onnx soundfile praat-parselmouth        (and have ffmpeg)
   Download kokoro-v1.0.onnx and voices-v1.0.bin from
   https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
   python3 tools/letter-train-voice.py <folder with those two files> [clip ...]
 """
 import subprocess, sys, tempfile
 from pathlib import Path
-import numpy as np, soundfile as sf
+import numpy as np, parselmouth, soundfile as sf
+from parselmouth.praat import call
 from kokoro_onnx import Kokoro
 
 VOICE, SPEED, BEAT = 'af_heart', .85, 1.0
@@ -59,9 +60,28 @@ def part(x):
         cache[x] = cut / np.abs(cut).max(), rate
     return cache[x]
 
+# The model says everything evenly, so the cheer is added here: (how far through the word, pitch in Hz).
+CHEER, STRETCH = [(0, 270), (.28, 410), (.5, 360), (1, 215)], 1.2
+
+def cheer(a, rate):
+    sound = parselmouth.Sound(a.astype(float), rate)
+    f = sound.to_pitch(pitch_floor=100, pitch_ceiling=500)
+    t = f.xs()[f.selected_array['frequency'] > 0]
+    edit = call(sound, 'To Manipulation', .01, 100, 500)
+    pitch = call('Create PitchTier', 'cheer', 0, sound.duration)
+    for at in np.linspace(0, 1, 30):
+        call(pitch, 'Add point', t[0] + at * (t[-1] - t[0]), float(np.interp(at, *zip(*CHEER))))
+    length = call('Create DurationTier', 'longer', 0, sound.duration)
+    call(length, 'Add point', 0, STRETCH)
+    call([edit, pitch], 'Replace pitch tier')
+    call([edit, length], 'Replace duration tier')
+    out = call(edit, 'Get resynthesis (overlap-add)').values[0]
+    return out / np.abs(out).max()
+
 def paced(parts):
     """One part every BEAT seconds. The game hops a train car on each beat, so keep BEAT the same there."""
     said, beat = [part(x)[0] for x in parts], int(BEAT * part(parts[0])[1])
+    if parts[-1] in WORDS: said[-1] = cheer(said[-1], part(parts[-1])[1])
     out = np.zeros(beat * (len(said) - 1) + len(said[-1]))
     for k, x in enumerate(said):
         assert len(x) < beat or k == len(said) - 1, (parts[k], 'longer than a beat')
