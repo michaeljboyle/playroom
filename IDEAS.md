@@ -1,6 +1,6 @@
 # Future game ideas
 
-Games for learning to recognize letters and numbers, themed on space, airplanes and trains. Letter Train and Rocket Countdown are built; the rest are not.
+Games for learning to recognize letters and numbers, themed on space, airplanes and trains. Letter Train, Rocket Countdown and Star Shapes are built; the rest are not.
 
 For all of them: work on about 4 letters or numbers at a time, and bring back the missed ones more often.
 
@@ -22,6 +22,10 @@ Still to try:
 - Something to find after landing, like 3 moon rocks
 - Small surprises: a new passenger, a comet, an alien who waves
 - A parent's own voice for "Blast off!"
+
+## Star Shapes (built: `games/star-shapes`)
+
+Connect the dots, 24 shapes from 5 to 30 stars. To add one, add a line to `shapes.js` and its voice clip.
 
 ## Airport Gates
 

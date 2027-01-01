@@ -24,6 +24,9 @@ a{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:12
 a img{width:min(100%,430px);height:100%;max-height:max(150px,calc(46vh - 130px));align-self:center;object-fit:contain;transition:transform .15s;pointer-events:none}
 a:active img{transform:scale(.94)}
 a:focus-visible{outline:6px solid #22223a;outline-offset:-14px}
+/* Five games: three over two on a wide screen, and a wide last one when tall */
+@media(orientation:portrait) and (min-width:680px){main:has(>:nth-child(5)){grid-auto-rows:minmax(min(31vh,420px),1fr)}main:has(>:nth-child(5)) img{max-height:max(150px,calc(31vh - 110px))}a:last-child:nth-child(odd){grid-column:1/-1}}
+@media(orientation:landscape) and (min-width:900px){main:has(>:nth-child(5):last-child){grid-template-columns:repeat(6,minmax(0,1fr))}main:has(>:nth-child(5):last-child)>a{grid-column:span 2;font-size:clamp(28px,3.4vw,46px)}main:has(>:nth-child(5):last-child)>a:nth-child(n+4){grid-column:span 3}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>

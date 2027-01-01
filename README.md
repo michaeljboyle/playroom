@@ -18,7 +18,7 @@ Games should be for non-readers: big targets, spoken words, no timers, nothing t
 
 ## Voices
 
-The clips in `games/letter-train/voice` and `games/rocket-countdown/voice` were made with the Kokoro voice model by `tools/voice.py`. In Letter train, press and hold the person button to record your own voice over the finished words. Those recordings stay on the iPad and are never in this repo. "Save a copy" there moves them to another device.
+The clips in each game's `voice` folder were made with the Kokoro voice model by `tools/voice.py`. In Letter train, press and hold the person button to record your own voice over the finished words. Those recordings stay on the iPad and are never in this repo. "Save a copy" there moves them to another device.
 
 ## Run it
 

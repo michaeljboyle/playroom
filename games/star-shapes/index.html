@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Star shapes</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../icons/180.png">
+<link rel="stylesheet" href="../../app.css">
+<style>
+:root{--ink:#22223a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:var(--ink);color:var(--ink);font:700 18px/1.25 Andika,"Comic Sans MS",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #ffd21a;outline-offset:3px;border-radius:16px}
+svg{display:block;width:100%;height:100%;overflow:visible}
+main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+header{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#fff}
+h1{font-size:clamp(18px,3.6vw,28px);line-height:1.05;margin:0;flex:1}
+header button{width:48px;height:48px;border-radius:24px;padding:9px;border:3px solid var(--ink);background:#fff}
+header button:focus-visible{outline-color:var(--ink)}
+#snd[aria-pressed=false] .on,#snd[aria-pressed=true] .off{display:none}
+[hidden]{display:none!important}
+
+/* The sky map: every shape, easiest first */
+#map{overflow:auto;-webkit-overflow-scrolling:touch;padding:10px max(10px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));display:grid;gap:8px;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(112px,1fr)}
+@media(orientation:portrait){#map{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:560px){#map{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#map button{position:relative;border-radius:18px;background:#2e2e4d;color:#fff}
+#map button:active{background:#3b3b62}
+#map .pic{position:absolute;left:40px;right:12px;top:10px;bottom:10px}
+#map b{position:absolute;left:8px;top:6px;min-width:34px;height:34px;padding:0 6px;border-radius:17px;background:#ffd21a;color:var(--ink);font-size:20px;line-height:34px;text-align:center}
+#map .next{box-shadow:0 0 0 4px #ffd21a}
+#map .next .pic{animation:bob 1s ease-in-out infinite alternate}
+
+/* One shape. size() places everything in pixels, so nothing can overlap */
+#play{position:relative;overflow:hidden}
+#play>*{position:absolute}
+#sky{left:0;top:0;touch-action:none}
+#sky text{font-family:Andika,"Comic Sans MS",system-ui,sans-serif;font-weight:700;text-anchor:middle;pointer-events:none}
+.dot circle{fill:#fff;stroke:#8f8fb8}
+.dot.lit circle{fill:#ffd21a;stroke:#fff}
+.dot.no{animation:no .45s}
+.dot.hint circle{animation:glow .45s ease-in-out 8 alternate}
+.dot.pop{animation:pop .35s ease-out}
+.dot{transform-box:fill-box;transform-origin:center}
+.dot text{transition:opacity .4s}
+.done .dot text{opacity:0}
+.done .dot circle{transform-box:fill-box;transform-origin:center;transform:scale(.3);transition:transform .5s}
+.line{stroke:#ffe98a;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#rubber{stroke:#fff;opacity:.5;stroke-linecap:round}
+#fill{opacity:0;transition:opacity .9s .2s}
+.done #fill{opacity:1}
+#word{color:#fff;text-align:center;white-space:nowrap;animation:rise .6s cubic-bezier(.3,1.5,.6,1) both}
+#go{animation:bob .7s ease-in-out infinite alternate}
+@keyframes rise{from{transform:scale(0)}}
+@keyframes bob{from{transform:scale(.96)}to{transform:scale(1.05)}}
+@keyframes pop{50%{transform:scale(1.35)}}
+@keyframes no{20%,60%{transform:translateX(-12%)}40%,80%{transform:translateX(12%)}}
+@keyframes glow{to{fill:#7ed957;stroke-width:10}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<a class="home" href="../../" aria-label="Home" draggable="false"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11.500L12 4l9 7.500H18.500V20h-4.500v-5.500h-4V20H5.500v-8.500z"/></svg></a>
+<h1>Star shapes</h1>
+<button id="all" aria-label="All the shapes" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="2" width="8.500" height="8.500" rx="2"/><rect x="13.500" y="2" width="8.500" height="8.500" rx="2"/><rect x="2" y="13.500" width="8.500" height="8.500" rx="2"/><rect x="13.500" y="13.500" width="8.500" height="8.500" rx="2"/></svg></button>
+<button id="snd" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="on" d="M17 8.500q3 3.500 0 7M20 5.500q5 6.500 0 13"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+</header>
+<section id="map"></section>
+<section id="play" hidden></section>
+</main>
+
+<script src="shapes.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const restart=(el,c)=>{el.classList.remove(c);void el.getBoundingClientRect();el.classList.add(c)};
+for(const s of SHAPES){const xs=s.dots.map(d=>d[0]),ys=s.dots.map(d=>d[1]);s.x=Math.min(...xs);s.y=Math.min(...ys);s.w=Math.max(...xs)-s.x;s.h=Math.max(...ys)-s.y;
+  s.gap=Math.min(...s.dots.flatMap((a,i)=>s.dots.slice(i+1).map(b=>Math.hypot(a[0]-b[0],a[1]-b[1]))))}
+const extra=s=>(s.also||[]).map(([a,b])=>`M${s.dots[a-1]}L${s.dots[b-1]}`).join('');
+// The finished drawing, in the shape's own units
+const drawing=s=>s.open?`<path d="M${s.dots.join('L')}${extra(s)}" fill="none" stroke="${s.color}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`:`<polygon points="${s.dots.join(' ')}" fill="${s.color}" stroke="#fff" stroke-width="1.500" stroke-linejoin="round"/>${s.art||''}`;
+const specks=s=>s.dots.map(d=>`<circle cx="${d[0]}" cy="${d[1]}" r="2.600" fill="#fff"/>`).join('');
+
+// ---- Kept on the iPad: which shapes are finished ----
+let done=new Set();try{const d=JSON.parse(localStorage.getItem('star-shapes'));if(Array.isArray(d))done=new Set(d.filter(k=>SHAPES.some(s=>s.id===k)))}catch(e){}
+const save=()=>{try{localStorage.setItem('star-shapes',JSON.stringify([...done]))}catch(e){}};
+
+// ---- Sound ----
+let sound=true,ac=null,talk=0,voice=null;
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+const clips=new Map();
+function audio(){if(!ac)try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}return ac}
+function clip(n){
+  if(!clips.has(n))clips.set(n,fetch(`voice/${n}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((y,x)=>audio().decodeAudioData(b,y,x))).catch(()=>{clips.delete(n);return null}));
+  return clips.get(n);
+}
+function hush(){talk++;try{voice?.stop()}catch(e){}voice=null}
+// Says clips one after another. Resolves false if something else spoke over it.
+async function say(...names){
+  hush();const me=talk;
+  for(const n of names){
+    if(!sound||!ac)await wait(400);
+    else{
+      const b=await clip(n);if(me!==talk)return false;
+      if(b){const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start();voice=s;await wait(b.duration*1000+100)}
+    }
+    if(me!==talk)return false;
+  }
+  return true;
+}
+function tone(f,at=0,len=.3,vol=.07){
+  if(!sound||!ac)return;
+  const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len);
+}
+const note=i=>262*2**(([0,2,4,7,9][i%5]+12*(i/5|0)%24)/12); // a tune that climbs as he goes
+
+// ---- The sky map ----
+const upNext=()=>SHAPES.find(s=>!done.has(s.id));
+function map(){
+  run++;clearTimeout(idle);hush();shape=null;
+  $('play').hidden=true;$('play').innerHTML='';$('map').hidden=false;$('all').hidden=true;
+  const n=upNext();
+  $('map').innerHTML=SHAPES.map((s,i)=>`<button data-i="${i}" class="${s===n?'next':''}" aria-label="${s.name}, ${s.dots.length} stars${done.has(s.id)?', finished':''}"><div class="pic"><svg viewBox="${s.x-5} ${s.y-5} ${s.w+10} ${s.h+10}" aria-hidden="true">${done.has(s.id)?drawing(s):`<g opacity=".75">${specks(s)}</g>`}</svg></div><b>${s.dots.length}</b></button>`).join('');
+  document.querySelector('#map .next')?.scrollIntoView({block:'nearest'});
+}
+$('map').onclick=e=>{const b=e.target.closest('button');if(b)open(SHAPES[b.dataset.i])};
+
+// ---- Connecting ----
+let shape=null,at=0,misses=0,run=0,idle=0,K=1,R=20,P=[],finished=false;
+function open(s){
+  audio()?.resume();run++;hush();shape=s;at=0;misses=0;finished=false;
+  $('map').hidden=true;$('play').hidden=false;$('all').hidden=false;
+  for(let i=1;i<=s.dots.length;i++){clip('name-'+i);clip('thats-'+i);clip('find-'+i)}clip(s.id);clip('start');
+  $('play').className='';$('play').innerHTML='<svg id="sky" role="img" aria-label="Stars to connect"></svg>';
+  draw();say('start','find-1');rest(0);
+}
+// Works out pixel places for the stars, keeping room for the word and the button once it's finished.
+function draw(){
+  const s=shape,W=$('play').clientWidth,H=$('play').clientHeight,wide=W>H;
+  const cap=finished?Math.min(80,H*.12):0,go=finished?Math.min(130,wide?W*.15:H*.15):0;
+  const box={x:0,y:cap,w:W-(wide&&finished?go*1.25*2:0),h:H-cap-(!wide&&finished?go+20:0)};if(wide&&finished)box.x=go*1.25;
+  // star size depends on the scale and the scale on the star size, so settle it in a few steps
+  R=20;for(let i=0;i<6;i++){const m=R*1.15+8;K=Math.min((box.w-2*m)/s.w,(box.h-2*m)/s.h);R=Math.max(13,Math.min(44,s.gap*K*.45))}
+  const ox=box.x+box.w/2-(s.x+s.w/2)*K,oy=box.y+box.h/2-(s.y+s.h/2)*K;
+  P=s.dots.map(d=>[ox+d[0]*K,oy+d[1]*K]);
+  const sky=$('sky');sky.setAttribute('viewBox',`0 0 ${W} ${H}`);sky.style.width=W+'px';sky.style.height=H+'px';
+  const pt=p=>p.map(v=>v.toFixed(1)).join(','),lw=Math.max(5,Math.min(10,R*.3));
+  sky.innerHTML=`<g id="fill" transform="translate(${ox} ${oy}) scale(${K})">${drawing(s)}</g><path id="line" class="line" stroke-width="${lw}" d="${path()}"/><line id="rubber" stroke-width="${lw}" visibility="hidden"/>`+
+    P.map((p,i)=>`<g class="dot${i<at?' lit':''}" data-i="${i}"><circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(R-2).toFixed(1)}" stroke-width="4"/><text x="${p[0].toFixed(1)}" y="${(p[1]+R*.38).toFixed(1)}" font-size="${(R*(i>8?.98:1.2)).toFixed(1)}" fill="#22223a">${i+1}</text></g>`).join('');
+  const word=$('word'),b=$('go');
+  if(word)word.style.cssText=`left:0;top:4px;width:${W}px;height:${cap}px;line-height:${cap}px;font-size:${cap*.72}px`;
+  if(b)b.style.cssText=`left:${wide?W-go*1.15:W/2-go/2}px;top:${wide?H/2-go/2:H-go-10}px;width:${go}px;height:${go}px`;
+}
+const path=()=>at?'M'+P.slice(0,at).map(p=>p.map(v=>v.toFixed(1))).join('L')+(finished?(shape.open?(shape.also||[]).map(([a,b])=>`M${P[a-1]}L${P[b-1]}`).join(''):'Z'):''):'';
+const dot=i=>document.querySelector(`.dot[data-i="${i}"]`);
+function hint(){const d=dot(at);if(d)restart(d,'hint')}
+// If he pauses, say which number is next; then light it up. After that, wait quietly.
+function rest(n){clearTimeout(idle);const me=run;if(n<2)idle=setTimeout(()=>{if(me!==run||finished||document.hidden)return;if(n)hint();say('find-'+(at+1));rest(n+1)},n||!at?9000:6000)}
+function join(){
+  const d=dot(at);d.classList.remove('hint');d.classList.add('lit');restart(d,'pop');
+  tone(note(at));at++;misses=0;$('line').setAttribute('d',path());
+  if(at<P.length){say('name-'+at);rest(0)}else finish();
+}
+function wrong(i){
+  misses++;restart(dot(i),'no');tone(196,0,.2);
+  if(misses>1)hint();
+  say('thats-'+(i+1),'find-'+(at+1));rest(0);
+}
+async function finish(){
+  const me=run,s=shape;clearTimeout(idle);drag=null;$('rubber').setAttribute('visibility','hidden');
+  finished=true;$('line').setAttribute('d',path());
+  const fresh=!done.has(s.id);done.add(s.id);save();
+  await say('name-'+at);await wait(200);if(me!==run)return;
+  $('play').classList.add('done');
+  [523,659,784,1047].forEach((f,i)=>tone(f,i*.11,.4));
+  $('play').insertAdjacentHTML('beforeend',`<div id="word"></div>`);$('word').textContent=s.name;draw();
+  await wait(500);if(me!==run)return;
+  await say(s.id);if(me!==run)return;
+  const full=done.size===SHAPES.length;
+  if(full&&fresh)await say('all');if(me!==run)return;
+  $('play').insertAdjacentHTML('beforeend',`<button id="go" aria-label="${full?'All the shapes':'Next shape'}"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#2fa84a" stroke="#fff" stroke-width="5"/><path d="M38 27L74 50L38 73Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/></svg></button>`);
+  $('go').onclick=()=>{const i=SHAPES.indexOf(s),n=SHAPES.slice(i+1).find(x=>!done.has(x.id))||upNext();if(n)open(n);else map()};
+  draw();
+}
+
+// Tap each star, or drag a line from one to the next without lifting.
+let drag=null;
+const near=(x,y,far)=>{let b=-1,m=far;P.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<m){m=d;b=i}});return b};
+const spot=e=>{const r=$('play').getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+function rubber(x,y){const l=$('rubber');if(!at||finished){l.setAttribute('visibility','hidden');return}const p=P[at-1];for(const[k,v]of[['x1',p[0]],['y1',p[1]],['x2',x],['y2',y]])l.setAttribute(k,v);l.setAttribute('visibility','visible')}
+$('play').addEventListener('pointerdown',e=>{
+  if(!shape||finished||drag||e.target.closest('button'))return;
+  const[x,y]=spot(e),i=near(x,y,Math.max(R*1.5,34));
+  drag={id:e.pointerId,x,y,bad:false};
+  try{$('play').setPointerCapture(e.pointerId)}catch(z){}
+  if(i===at)join();else if(i>at){drag.bad=true;wrong(i)}
+});
+$('play').addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id||finished)return;
+  const[x,y]=spot(e);
+  // Walk along the finger's path in small steps so a quick swipe doesn't skip a star.
+  const n=Math.max(1,Math.ceil(Math.hypot(x-drag.x,y-drag.y)/(R*.6)));
+  for(let k=1;k<=n&&!finished;k++){const a=drag.x+(x-drag.x)*k/n,b=drag.y+(y-drag.y)*k/n;if(near(a,b,Math.max(R*1.05,22))===at){drag.bad=false;join()}if(!drag)return}
+  drag.x=x;drag.y=y;drag.moved=true;rubber(x,y);
+});
+const lift=e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const d=drag;drag=null;$('rubber')?.setAttribute('visibility','hidden');
+  if(e.type==='pointerup'&&d.moved&&!d.bad&&!finished&&shape){const i=near(d.x,d.y,R*1.05);if(i>at)wrong(i)}
+};
+$('play').addEventListener('pointerup',lift);$('play').addEventListener('pointercancel',lift);
+
+// ---- Buttons ----
+$('all').onclick=map;
+$('snd').onclick=()=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);if(!sound)hush();else if(shape){audio()?.resume();if(!finished)say('find-'+(at+1))}};
+// iPad pauses sound when the app is left; wake it on the next touch.
+addEventListener('pointerdown',()=>{if(ac&&ac.state!=='running')ac.resume()},true);
+addEventListener('resize',()=>{if(shape)draw()});
+map();
+}
+</script>
+<script src="../../app.js"></script>
+</body>
+</html>

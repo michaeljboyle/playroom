@@ -14,4 +14,9 @@ self.GAMES = [
     'launch', 'blast-off', 'all', 'mission-order', 'mission-mixed', 'mission-clouds', 'mission-aliens',
     'how-many', 'count-them', 'new-number',
   ].map(f => `voice/${f}.mp3`) },
+  { id: 'star-shapes', name: 'Star shapes', color: '#0f766e', ink: '#ffffff', files: ['shapes.js', ...[
+    ...Array.from({ length: 30 }, (_, i) => i + 1).flatMap(n => [`find-${n}`, `thats-${n}`, `name-${n}`]),
+    ...'star house cassiopeia ice-cream crown big-dipper sailboat fish heart moon tree cat duck rocket whale car ufo butterfly plane robot castle dinosaur octopus train'.split(' '),
+    'start', 'all',
+  ].map(f => `voice/${f}.mp3`)] },
 ];
