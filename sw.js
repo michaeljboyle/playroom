@@ -2,7 +2,7 @@
 // Opens from the saved copy right away, and refreshes that copy in the background,
 // so a change shows up the second time the app is opened.
 importScripts('games.js');
-const CACHE = 'playroom-2';
+const CACHE = 'playroom-3';
 const FILES = ['./', 'games.js', 'app.css', 'app.js', 'manifest.webmanifest',
   'fonts/andika-latin-400-normal.woff2', 'fonts/andika-latin-700-normal.woff2',
   'icons/180.png', 'icons/192.png', 'icons/512.png', 'icons/maskable.png',
