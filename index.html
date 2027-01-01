@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="icons/180.png">
 <link rel="icon" href="icons/192.png">
 <link rel="stylesheet" href="app.css">
+<script src="time.js"></script>
 <style>
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -28,14 +29,110 @@ a:focus-visible{outline:6px solid #22223a;outline-offset:-14px}
 @media(orientation:portrait) and (min-width:680px){main:has(>:nth-child(5)){grid-auto-rows:minmax(min(31vh,420px),1fr)}main:has(>:nth-child(5)) img{max-height:max(150px,calc(31vh - 110px))}a:last-child:nth-child(odd){grid-column:1/-1}}
 @media(orientation:landscape) and (min-width:900px){main:has(>:nth-child(5):last-child){grid-template-columns:repeat(6,minmax(0,1fr))}main:has(>:nth-child(5):last-child)>a{grid-column:span 2;font-size:clamp(28px,3.4vw,46px)}main:has(>:nth-child(5):last-child)>a:nth-child(n+4){grid-column:span 3}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Top corner: time left, and the grown-ups' button */
+#corner{position:fixed;z-index:3;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));display:flex;gap:8px}
+button,select,input{font:inherit;color:inherit}
+#grown{width:48px;height:48px;padding:8px;border:3px solid #22223a;border-radius:24px;color:#22223a;background:linear-gradient(#ffd21a,#ffd21a) bottom/100% 0 no-repeat #fff;touch-action:none}
+#grown.held{background-size:100% 100%;transition:background-size 1.2s linear}
+#hold{position:fixed;z-index:3;right:12px;top:calc(68px + env(safe-area-inset-top));margin:0;padding:8px 16px;border-radius:20px;background:#22223a;color:#fff}
+[hidden]{display:none!important}
+#shut{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:70px 20px 20px;background:#22223a;color:#fff;text-align:center}
+#shut>svg{width:min(44vw,34vh);height:min(44vw,34vh);overflow:visible}
+#shut h2{margin:0;font-size:clamp(30px,6vw,56px)}
+#shut .flight{width:min(86vw,620px);height:72px;gap:12px}
+#shut .track{--ship:92px}#shut .ahead{background:#ffd21a}#shut .goal{width:68px;height:68px}
+#time{width:250px}@media(max-width:480px){#time{width:150px}}
+#shut small{font-size:20px;font-weight:400}
+dialog{width:min(94vw,560px);max-height:calc(100dvh - 24px);overflow:auto;padding:22px;border:4px solid #22223a;border-radius:28px;background:#fff;color:#22223a;line-height:1.3}
+dialog::backdrop{background:#22223acc}
+dialog h2{margin:0 0 12px;font-size:28px}
+dialog h3{margin:18px 0 4px;font-size:22px}
+dialog p{margin:4px 0;font-weight:400;font-size:18px}
+dialog label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;font-size:20px}
+dialog select,dialog input:not([type=checkbox]){height:48px;padding:0 12px;border:3px solid #22223a;border-radius:16px;background:#fff;font-size:20px;-webkit-user-select:text;user-select:text}
+dialog input[type=checkbox]{width:32px;height:32px;accent-color:#2fa84a}
+dialog #sum{width:120px;text-align:center}
+dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+dialog button{min-height:48px;padding:0 20px;border:3px solid #22223a;border-radius:24px;background:#fff;font-size:20px}
+dialog .main{background:#22223a;color:#fff}
+dialog button:disabled,dialog select:disabled{opacity:.35}
+#now{padding:12px 16px;border-radius:16px;background:#eef1ff;font-weight:700}
 </style>
 </head>
 <body>
 <h1>Playroom</h1>
 <main id="games"></main>
+<section id="shut" hidden aria-live="polite"></section>
+<div id="corner"><button id="grown" aria-label="Grown-ups: press and hold"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7" r="4.500"/><path d="M3.500 21a8.500 7.500 0 0 1 17 0z"/></svg></button></div>
+<p id="hold" role="status" hidden>Grown-ups: press and hold</p>
+<dialog id="gate" aria-labelledby="gh"><form method="dialog"><h2 id="gh">Grown-ups only</h2>
+<label><span id="ask"></span><input id="sum" inputmode="numeric" autocomplete="off" maxlength="3" aria-labelledby="ask"></label><p id="nope" role="status"></p>
+<div class="row"><button type="button" id="gno">Cancel</button><button class="main" id="gok">OK</button></div></form></dialog>
+<dialog id="rules" aria-labelledby="rh"><h2 id="rh">Play time</h2>
+<p id="now" role="status"></p>
+<label>Longest session <select id="max"></select></label>
+<label>Break between sessions <select id="gap"></select></label>
+<p>The clock runs only while he’s playing. Unused minutes keep for later. Once a session is used up, the full break starts.</p>
+<div class="row"><button id="fresh"></button></div>
+<h3>Quiet hours</h3>
+<label>No playing during quiet hours <input type="checkbox" id="quiet"></label>
+<label>From <input type="time" id="from" required></label>
+<label>Until <input type="time" id="to" required></label>
+<div class="row"><button class="main" id="ok">Done</button></div></dialog>
 <script src="games.js"></script>
 <script>
 document.getElementById('games').innerHTML=GAMES.map(g=>`<a href="games/${g.id}/" draggable="false" style="background:${g.color};color:${g.ink}"><img src="art/${g.id}.svg" alt="">${g.name}</a>`).join('');
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),T=PlayTime,{MIN}=T;
+const at=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const long=m=>m<60?`${m} minutes`:m%60?`${m/60|0} h ${m%60} min`:`${m/60} hour${m>60?'s':''}`;
+
+// ---- Closed: the games are put away until it's time ----
+let was='';
+addEventListener('playtime',({detail:s})=>{
+  $('games').inert=!!s.shut;$('games').style.visibility=s.shut?'hidden':'';$('shut').hidden=!s.shut;
+  if(s.shut){
+    const tomorrow=new Date(s.opens).toDateString()!==new Date().toDateString();
+    const html=`${T.MOON}<h2>${T.TITLE[s.shut]}</h2><div class="flight">${T.track('play')}</div><small>Play again at ${at(s.opens)}${tomorrow?' tomorrow':''}</small>`;
+    if(html!==was){was=html;$('shut').innerHTML=html}
+    T.along($('shut').querySelector('.flight'),(s.opens-Date.now())/(s.opens-s.since));
+  }else was='';
+  if($('rules').open)now();
+});
+
+// ---- Grown-ups: press and hold, then a sum ----
+let answer=0,tries=0;
+function gate(){const a=6+Math.random()*4|0,b=6+Math.random()*4|0;answer=a*b;$('ask').textContent=`What is ${a} × ${b}?`;$('sum').value='';if(!$('gate').open){tries=0;$('nope').textContent='';$('gate').showModal()}$('sum').focus()}
+$('gate').querySelector('form').onsubmit=e=>{
+  if(+$('sum').value===answer&&$('sum').value){setTimeout(rules);return}
+  e.preventDefault();if(++tries>2)return $('gate').close();
+  $('nope').textContent='Not quite. Try this one.';gate();
+};
+$('gno').onclick=()=>$('gate').close();
+{let t=0;const g=$('grown'),off=()=>{clearTimeout(t);g.classList.remove('held')};
+  g.onpointerdown=()=>{off();g.classList.add('held');$('hold').hidden=false;setTimeout(()=>{$('hold').hidden=true},2500);t=setTimeout(()=>{off();$('hold').hidden=true;gate()},1200)};
+  g.onpointerup=g.onpointerleave=g.onpointercancel=off;g.onclick=e=>{if(e.detail===0)gate()}}
+
+// ---- The rules. Every change is kept right away ----
+$('max').innerHTML='<option value="0">No limit</option>'+[5,10,15,20,25,30,45,60,90].map(m=>`<option value="${m}">${long(m)}</option>`).join('');
+$('gap').innerHTML=[5,10,15,30,45,60,90,120,180,240,360,480].map(m=>`<option value="${m}">${long(m)}</option>`).join('');
+function now(){
+  const r=T.read(),s=T.status(r);
+  $('now').textContent=s.shut==='quiet'?`Quiet hours now. Play opens at ${at(s.opens)}.`:s.shut==='break'?`On a break until ${at(s.opens)}.`:s.session===null?'No session limit set.':`${T.words(s.session)} left in this session.`;
+  $('fresh').textContent=r.ended?'End the break now':'Give a full session now';
+  $('fresh').disabled=!r.max||(!r.ended&&!r.used);$('gap').disabled=!r.max;$('from').disabled=$('to').disabled=!r.quiet;
+}
+function rules(){const r=T.read();$('max').value=r.max;$('gap').value=r.gap;$('quiet').checked=r.quiet;$('from').value=r.from;$('to').value=r.to;now();$('rules').showModal();$('rules').scrollTop=0}
+function set(change){const r=T.read();Object.assign(r,change);if(!T.write(r))$('now').textContent='This iPad isn’t letting the app save settings.';else T.tick(),now()}
+$('max').onchange=()=>{const m=+$('max').value;set(m?{max:m}:{max:0,used:0,ended:0})};
+$('gap').onchange=()=>set({gap:+$('gap').value});
+$('quiet').onchange=()=>set({quiet:$('quiet').checked});
+for(const k of ['from','to'])$(k).onchange=()=>{if($(k).value)set({[k]:$(k).value.slice(0,5)});else $(k).value=T.read()[k]};
+$('fresh').onclick=()=>set({used:0,ended:0});
+$('ok').onclick=()=>$('rules').close();
+}
 </script>
 <script src="app.js"></script>
 </body>

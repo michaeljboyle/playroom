@@ -8,6 +8,7 @@
 <link rel="manifest" href="../../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../../icons/180.png">
 <link rel="stylesheet" href="../../app.css">
+<script src="../../time.js"></script>
 <style>
 :root{--ink:#22223a;--r:#e02a22;--y:#ffd51c;--b:#1f5cd8;--w:#fff;--k:#19181f;--paper:#dccdb4}
 *{box-sizing:border-box;min-width:0}
@@ -329,6 +330,8 @@ function up(e){
   if(n&&n!==said&&!active.size){said=n;speak(n+'!')}
 }
 addEventListener('pointerup',up);addEventListener('pointercancel',up);
+// Time's up with a finger still on the paper (time.js): finish the stroke, so it's stored with the rest
+addEventListener('playtime',e=>{if(!e.detail.shut)return;fromPot.clear();for(const id of [...active.keys()])up({pointerId:id});try{speechSynthesis.cancel()}catch(x){}});
 for(const t of ['touchstart','touchmove'])wrap.addEventListener(t,e=>e.preventDefault(),{passive:false});
 wrap.oncontextmenu=e=>e.preventDefault();
 addEventListener('gesturestart',e=>e.preventDefault());
