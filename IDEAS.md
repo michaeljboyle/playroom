@@ -1,15 +1,17 @@
 # Future game ideas
 
-Games for learning to recognize letters and numbers, themed on space, airplanes and trains. None are built yet.
+Games for learning to recognize letters and numbers, themed on space, airplanes and trains. Letter Train is built; the rest are not.
 
 For all of them: work on about 4 letters or numbers at a time, and bring back the missed ones more often.
 
-## Letter Train
+## Letter Train (built: `games/letter-train`)
 
-An engine pulls in with a letter on its side. Drag the matching car from 3 in the rail yard. Each car couples on with a clunk, and a full train chugs off.
+Still to try:
 
-- **Teaches:** finding a letter or number by name
-- **Grows:** match the shape → find it by sound only → spell a name in train cars → put 1 to 10 in order
+- Big B on the train, little b on the cars
+- Crates to count, with numerals on the cars
+- Numbers up to 20
+- A parent's own voice in place of the made one
 
 ## Rocket Countdown
 
