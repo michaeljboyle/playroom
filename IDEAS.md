@@ -18,6 +18,9 @@ Still to try:
 Still to try:
 
 - He taps the numbers backwards for the countdown himself
+- More missions: a missing number (1, 2, _, 4), loading fuel backwards, numbers that drift
+- Something to find after landing, like 3 moon rocks
+- Small surprises: a new passenger, a comet, an alien who waves
 - A parent's own voice for "Blast off!"
 
 ## Airport Gates

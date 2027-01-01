@@ -37,6 +37,9 @@ for w in WORDS: CLIPS[w] = ([*w, w], 'paced')  # "S ... U ... N ... Sun!"
 
 PLACES = 'moon mercury venus mars jupiter saturn uranus neptune'.split()
 ROCKET |= {'launch': ('Press the button to launch!', 'lively'), 'blast-off': ('Blast off!', 'lively'),
+  'mission-order': ("Let's count up!", 'lively'), 'mission-mixed': ('Listen carefully! The numbers are all mixed up!', 'lively'),
+  'mission-clouds': ('The numbers are hiding! Tap the clouds!', 'lively'), 'mission-aliens': ('Look, aliens!', 'lively'),
+  'how-many': ('How many aliens can you see?', False), 'count-them': ("Let's count them.", False), 'new-number': ('Look! A new number!', 'lively'),
   'all': ('Wow! You went to all of them!', 'lively')}
 for w in PLACES:
     the = 'the Moon' if w == 'moon' else w.capitalize()
