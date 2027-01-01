@@ -1,0 +1,98 @@
+"""Makes the spoken clips for Letter Train with the Kokoro voice model.
+
+Only needed to change the voice or add words; the clips are already in the repo.
+  pip install kokoro-onnx soundfile praat-parselmouth        (and have ffmpeg)
+  Download kokoro-v1.0.onnx and voices-v1.0.bin from
+  https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
+  python3 tools/letter-train-voice.py <folder with those two files> [clip ...]
+"""
+import subprocess, sys, tempfile
+from pathlib import Path
+import numpy as np, parselmouth, soundfile as sf
+from parselmouth.praat import call
+from kokoro_onnx import Kokoro
+
+VOICE, SPEED, BEAT = 'af_heart', .85, 1.0
+# Letter names are given as sounds, so "A" is never read as "uh".
+LETTERS = dict(a='ˈA', b='bˈi', c='sˈi', d='dˈi', e='ˈi', f='ˈɛf', g='ʤˈi', h='ˈAʧ', i='ˈI', j='ʤˈA',
+  k='kˈA', l='ˈɛl', m='ˈɛm', n='ˈɛn', o='ˈO', p='pˈi', q='kjˈu', r='ˈɑɹ', s='ˈɛs', t='tˈi', u='jˈu',
+  v='vˈi', w='dˈʌbᵊlju', x='ˈɛks', y='wˈI', z='zˈi')
+NUMBERS = 'one two three four five six seven eight nine ten'.split()
+WORDS = 'sun jet moon star bus van sky dog flag taxi train plane rocket wheel zoo queen'.split()
+COUNTS = [(1, 3), (1, 5), (4, 6), (5, 8), (6, 10), (1, 10)]
+PHRASES = {'aboard': 'All aboard the train!', 'your-name': "That's your name!"}
+# Whole phrases, never a letter on its own: the model adds a stray sound to a lone vowel.
+CLIPS = {k: (v, False) for k, v in PHRASES.items()}
+for k, v in LETTERS.items():
+    CLIPS |= {f'find-{k}': (f'kæn ju fˈInd ðə lˈɛTəɹ {v}?', True), f'thats-{k}': (f'ðˈæts {v}.', True), f'yes-{k}': (f'jˈɛs, {v}!', True)}
+for i, w in enumerate(NUMBERS, 1):
+    CLIPS |= {f'find-{i}': (f'Can you find the number {w}?', False), f'thats-{i}': (f"That's {w}.", False),
+      f'yes-{i}': (f'Yes, {w}!', False)}
+for a, b in COUNTS: CLIPS[f'count-{a}-{b}'] = (NUMBERS[a - 1:b], 'paced')
+for w in WORDS: CLIPS[w] = ([*w, w], 'paced')  # "S ... U ... N ... Sun!"
+
+models, only = Path(sys.argv[1]), sys.argv[2:]
+out = Path(__file__).resolve().parent.parent / 'games/letter-train/voice'
+out.mkdir(parents=True, exist_ok=True)
+tts = Kokoro(str(models / 'kokoro-v1.0.onnx'), str(models / 'voices-v1.0.bin'))
+
+def trim(a, rate):
+    loud = np.flatnonzero(np.abs(a) > .01 * np.abs(a).max())
+    return a[max(0, loud[0] - int(.03 * rate)):loud[-1] + int(.08 * rate)]
+
+def speak(text, sounds, speed=SPEED):
+    a, rate = tts.create(text, voice=VOICE, speed=speed, lang='en-us', is_phonemes=sounds)
+    return trim(a, rate), rate
+
+cache = {}
+def part(x):
+    """One letter or word, cut from "Yes. X." at the pause, which keeps lone vowels clean."""
+    if x not in cache:
+        a, rate = speak('jˈɛs. ' + (LETTERS.get(x) or tts.tokenizer.phonemize(x, 'en-us')) + '.', True, .8)
+        step = rate // 200
+        level = np.array([np.abs(a[i:i + step]).max() for i in range(0, len(a) - step, step)]) / np.abs(a).max()
+        edges = np.flatnonzero(np.diff(np.r_[0, level < .03, 0]))
+        gaps = sorted(((j - i) * 5, j * step) for i, j in zip(edges[::2], edges[1::2]) if i > 20 and j < len(level) - 20)
+        assert gaps and gaps[-1][0] >= 60 and (len(gaps) == 1 or gaps[-1][0] > 1.3 * gaps[-2][0]), (x, 'no clear pause', gaps)
+        cut = trim(a[gaps[-1][1] - int(.03 * rate):], rate)
+        fade = int(.01 * rate)
+        cut[:fade] *= np.linspace(0, 1, fade)
+        cache[x] = cut / np.abs(cut).max(), rate
+    return cache[x]
+
+# The model says everything evenly, so the cheer is added here: (how far through the word, pitch in Hz).
+CHEER, STRETCH = [(0, 270), (.28, 410), (.5, 360), (1, 215)], 1.2
+
+def cheer(a, rate):
+    sound = parselmouth.Sound(a.astype(float), rate)
+    f = sound.to_pitch(pitch_floor=100, pitch_ceiling=500)
+    t = f.xs()[f.selected_array['frequency'] > 0]
+    edit = call(sound, 'To Manipulation', .01, 100, 500)
+    pitch = call('Create PitchTier', 'cheer', 0, sound.duration)
+    for at in np.linspace(0, 1, 30):
+        call(pitch, 'Add point', t[0] + at * (t[-1] - t[0]), float(np.interp(at, *zip(*CHEER))))
+    length = call('Create DurationTier', 'longer', 0, sound.duration)
+    call(length, 'Add point', 0, STRETCH)
+    call([edit, pitch], 'Replace pitch tier')
+    call([edit, length], 'Replace duration tier')
+    out = call(edit, 'Get resynthesis (overlap-add)').values[0]
+    return out / np.abs(out).max()
+
+def paced(parts):
+    """One part every BEAT seconds. The game hops a train car on each beat, so keep BEAT the same there."""
+    said, beat = [part(x)[0] for x in parts], int(BEAT * part(parts[0])[1])
+    if parts[-1] in WORDS: said[-1] = cheer(said[-1], part(parts[-1])[1])
+    out = np.zeros(beat * (len(said) - 1) + len(said[-1]))
+    for k, x in enumerate(said):
+        assert len(x) < beat or k == len(said) - 1, (parts[k], 'longer than a beat')
+        out[beat * k:beat * k + len(x)] = x
+    return out, beat / BEAT
+
+for name, (text, sounds) in CLIPS.items():
+    if only and name not in only: continue
+    a, rate = paced(text) if sounds == 'paced' else speak(text, sounds)
+    a = a / np.abs(a).max() * .9
+    with tempfile.NamedTemporaryFile(suffix='.wav') as f:
+        sf.write(f.name, a, int(rate))
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f.name, '-ac', '1', '-b:a', '64k', str(out / f'{name}.mp3')], check=True)
+    print(f'{name} {len(a) / rate:.2f}s')

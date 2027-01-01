@@ -12,9 +12,13 @@ Toddler games in one iPad home-screen app. Plain HTML, no build step. Works offl
 
 1. Put it in `games/<id>/index.html`. Copy the `<head>` links, the `.home` link and the `app.js` script from an existing game.
 2. Draw `art/<id>.svg`.
-3. Add a line to `games.js`.
+3. Add a line to `games.js`. List extra files, such as sounds, in `files` so they work offline.
 
 Games should be for non-readers: big targets, spoken words, no timers, nothing to lose, no outside links.
+
+## Letter train voice
+
+The clips in `games/letter-train/voice` were made with the Kokoro voice model by `tools/letter-train-voice.py`. Press and hold the person button in the game to record your own voice over the finished words. Those recordings stay on the iPad and are never in this repo. "Save a copy" there moves them to another device.
 
 ## Run it
 
