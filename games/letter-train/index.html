@@ -73,6 +73,8 @@ dialog button[value=ok]{background:var(--ink);color:#fff}
 #voice section{padding:16px 20px;display:grid;gap:12px}
 #voice .tools{flex-wrap:wrap;justify-content:flex-start}
 #voice #note{flex:1 0 100%;min-height:1.25em;font-weight:700}
+#meter{flex:1 0 100%;height:10px;border-radius:5px;background:#dcdce6;overflow:hidden}
+#level{display:block;height:100%;background:#2fa84a;transform:scaleX(0);transform-origin:0 0}
 #voice ul{list-style:none;margin:0;padding:0}
 #voice li{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:2px solid #dcdce6}
 #voice li span{flex:1;font-size:22px}
@@ -112,9 +114,9 @@ dialog button[value=ok]{background:var(--ink);color:#fff}
 <p>It stays on this iPad.</p>
 <div><button value="no" formnovalidate>Cancel</button><button value="ok">Save</button></div>
 </form></dialog>
-<dialog id="voice" aria-labelledby="vh"><header><h2 id="vh">Grown-ups</h2><button id="vdone">Done</button><p id="note" role="status"></p></header>
+<dialog id="voice" aria-labelledby="vh"><header><h2 id="vh">Grown-ups</h2><button id="vdone">Done</button><p id="note" role="status"></p><div id="meter" aria-hidden="true"><i id="level"></i></div></header>
 <section>
-<p>Record your own voice. Tap Record, say it, then tap Stop. Anything you skip keeps the voice that came with the game.</p>
+<p>Record your own voice. Tap Record, say it, then tap Stop. The green bar moves when the iPad hears you. Anything you skip keeps the voice that came with the game.</p>
 <ul id="list"></ul>
 <p>Recordings stay on this iPad. Save a copy in case they get cleared.</p>
 <div class="tools"><button id="vsave">Save a copy</button><button id="vopen">Open a copy</button><button id="vname">Change the name</button></div>
@@ -349,12 +351,10 @@ async function keep(entries){
   navigator.storage?.persist?.().catch(()=>{});
 }
 // Finds the spoken part, drops the quiet and the button taps around it, and evens out the loudness.
-function tidy(buf){
-  const r=buf.sampleRate,x=new Float32Array(buf.length);
-  for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<x.length;i++)x[i]+=d[i]/buf.numberOfChannels}
+function tidy(x,r){
   const h=r/100|0,e=[];for(let i=0;i+h<=x.length;i+=h){let q=0;for(let j=i;j<i+h;j++)q+=x[j]*x[j];e.push(Math.sqrt(q/h))}
-  const top=Math.max(0,...e);if(top<.008)return null;
-  const runs=[];e.forEach((v,i)=>{if(v<top*.018)return;const l=runs.at(-1);if(l&&i-l.b<35){l.b=i;l.q+=v*v}else runs.push({a:i,b:i,q:v*v})});
+  const top=Math.max(0,...e),floor=[...e].sort((a,b)=>a-b)[e.length/10|0]||0;if(top<.0006||top<floor*3)return null;
+  const runs=[];e.forEach((v,i)=>{if(v<Math.max(top*.018,Math.min(floor*2.5,top*.2)))return;const l=runs.at(-1);if(l&&i-l.b<35){l.b=i;l.q+=v*v}else runs.push({a:i,b:i,q:v*v})});
   const s=runs.filter(l=>l.b-l.a>=8).sort((a,b)=>b.q-a.q)[0];if(!s)return null;
   const y=x.slice(Math.max(0,s.a-4)*h,(s.b+12)*h);
   let pk=0,q=0;for(const v of y){pk=Math.max(pk,Math.abs(v));q+=v*v}
@@ -366,27 +366,55 @@ let mic=null,rec=null;
 function rows(){
   $('list').innerHTML=SAY.map(([k,t,h])=>{const on=rec?.key===k,has=mine.has(k);return `<li data-k="${k}"><span>${t}${h?`<small>${h}</small>`:''}</span><button class="rec${on?' on':''}" ${rec&&!on?'disabled':''}>${on?'Stop':'Record'}</button><button class="play" aria-label="Play ${t}" ${rec?'disabled':''}>Play</button><button class="undo" aria-label="Remove your recording of ${t}" ${rec||!has?'disabled':''}>Undo</button></li>`}).join('');
 }
+// Reads the microphone sample by sample. Safari's own recorder runs alongside as a backup.
+async function listen(me){
+  const stream=mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false}}),track=stream.getAudioTracks()[0];
+  if(me.drop)return null;
+  const cx=new (window.AudioContext||window.webkitAudioContext)();
+  try{
+    cx.resume();
+    const src=cx.createMediaStreamSource(stream),tap=cx.createScriptProcessor(4096,1,1),off=cx.createGain(),got=[];
+    let m=null;const bits=[];let saved=Promise.resolve();
+    off.gain.value=0;src.connect(tap);tap.connect(off);off.connect(cx.destination);
+    tap.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);got.push(new Float32Array(d));let pk=0;for(const v of d)pk=Math.max(pk,Math.abs(v));$('level').style.transform=`scaleX(${Math.min(1,Math.sqrt(pk)*1.2)})`};
+    try{m=new MediaRecorder(stream);m.ondataavailable=e=>bits.push(e.data);saved=new Promise(ok=>{m.onstop=m.onerror=ok});m.start()}catch(e){m=null}
+    note('Recording. Say it big!');
+    await new Promise(ok=>{me.stop=ok;me.timer=setTimeout(ok,6000)});clearTimeout(me.timer);
+    await wait(120); // the last block is still on its way
+    tap.onaudioprocess=null;
+    if(m&&m.state!=='inactive')m.stop();
+    await Promise.race([saved,wait(1500)]);
+    if(me.drop)return null;
+    const x=new Float32Array(got.reduce((n,g)=>n+g.length,0));let at=0;for(const g of got){x.set(g,at);at+=g.length}
+    let v=x.length?tidy(x,cx.sampleRate):null;
+    const size=bits.reduce((n,b)=>n+b.size,0);
+    if(!v&&size)try{
+      const raw=await new Blob(bits,{type:m.mimeType}).arrayBuffer(),b=await new Promise((y,n)=>cx.decodeAudioData(raw,y,n));
+      v=tidy(b.getChannelData(0),b.sampleRate);
+    }catch(e){}
+    let pk=0;for(const q of x)pk=Math.max(pk,Math.abs(q));
+    me.info=`${got.length} blocks, level ${pk.toFixed(4)}, ${cx.sampleRate} Hz, ${cx.state}, mic ${track.readyState}${track.muted?' muted':''}, backup ${m?m.mimeType+' '+size:'none'}`;
+    return v;
+  }finally{cx.close?.().catch(()=>{});$('level').style.transform=''}
+}
 async function record(k){
   if(rec){rec.stop?.();return}
-  hush();note('');const me=rec={key:k};rows();
+  hush();note('Starting the microphone…');const me=rec={key:k};rows();
+  let v=null,err=null;
+  // The game's own sound is paused meanwhile: iPad can hand over silence if it is set up for playing only.
+  try{session('play-and-record');await ac?.suspend?.();v=await listen(me)}catch(e){err=e}
+  closeMic();
   try{
-    session('play-and-record');
-    if(!mic?.active)mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,autoGainControl:false}});
-    if(rec!==me||!$('voice').open){rec=null;closeMic();return}
-    const m=new MediaRecorder(mic),bits=[];
-    m.ondataavailable=e=>bits.push(e.data);
-    const over=new Promise((ok,no)=>{m.onstop=ok;m.onerror=()=>no(m.error)});
-    me.stop=()=>{if(m.state!=='inactive')m.stop()};
-    m.start();note('Recording. Say it big!');
-    const t=setTimeout(me.stop,6000);await over;clearTimeout(t);
     if(me.drop)return;
-    audio().resume();
-    const raw=await new Blob(bits,{type:m.mimeType}).arrayBuffer();
-    const v=tidy(await new Promise((y,x)=>audio().decodeAudioData(raw,y,x)));
-    if(!v)note('I didn’t hear anything. Try again a little closer.');
-    else{await keep([[k,v]]);note('Saved.');rec=null;rows();say(k)}
-  }catch(e){note(e?.name==='NotAllowedError'?'The microphone is off for this app. Allow it in the iPad’s Settings, then try again.':'That didn’t record. Please try again.')}
-  finally{if(rec===me)rec=null;if($('voice').open)rows()}
+    if(err)throw err;
+    if(!v)note(`I didn’t hear anything. Try again a little closer. (${me.info})`);
+    else{await keep([[k,v]]);note(sound?'Saved.':'Saved. Sound is off, so turn it on in the game to hear it.')}
+  }catch(e){note(e?.name==='NotAllowedError'?'The microphone is off for this app. Allow it in the iPad’s Settings, then try again.':`That didn’t record. Please try again. (${e?.name||'Error'}: ${e?.message||e})`)}
+  finally{
+    await Promise.race([Promise.resolve(audio()?.resume()).catch(()=>{}),wait(800)]);
+    if(rec===me)rec=null;
+    if($('voice').open){rows();if(v&&!err)say(k)}
+  }
 }
 function closeMic(){mic?.getTracks().forEach(t=>t.stop());mic=null;session('playback')}
 function grownups(){
