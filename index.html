@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Playroom</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#22223a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Playroom">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/180.png">
+<link rel="icon" href="icons/192.png">
+<link rel="stylesheet" href="app.css">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:#22223a;font:700 20px/1.1 Andika,"Comic Sans MS",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;padding-top:env(safe-area-inset-top)}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* Each game is one big flat panel; panels share the screen, and scroll once there are many. */
+main{min-height:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));grid-auto-rows:minmax(min(46vh,420px),1fr)}
+a{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:12px;padding:24px 20px max(24px,env(safe-area-inset-bottom));text-decoration:none;text-align:center;font-size:clamp(28px,4.4vw,48px)}
+a img{width:min(100%,430px);height:100%;object-fit:contain;transition:transform .15s;pointer-events:none}
+a:active img{transform:scale(.94)}
+a:focus-visible{outline:6px solid #22223a;outline-offset:-14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<h1>Playroom</h1>
+<main id="games"></main>
+<script src="games.js"></script>
+<script>
+document.getElementById('games').innerHTML=GAMES.map(g=>`<a href="games/${g.id}/" draggable="false" style="background:${g.color};color:${g.ink}"><img src="art/${g.id}.svg" alt="">${g.name}</a>`).join('');
+</script>
+<script src="app.js"></script>
+</body>
+</html>

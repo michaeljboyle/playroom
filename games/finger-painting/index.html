@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Finger painting</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../icons/180.png">
+<link rel="stylesheet" href="../../app.css">
+<style>
+:root{--ink:#22223a;--r:#e02a22;--y:#ffd51c;--b:#1f5cd8;--w:#fff;--k:#19181f;--paper:#dccdb4}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);color-scheme:light;background:var(--ink);color:#fff;font:700 16px/1.15 Andika,"Comic Sans MS",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:14px}
+svg{display:block}
+main{height:100%;display:grid;grid-template:"bar" auto "paper" minmax(0,1fr) "mix" auto "pots" auto/minmax(0,1fr)}
+@media(orientation:landscape) and (max-height:560px){main{grid-template:"bar bar" auto "paper mix" auto "paper pots" minmax(0,1fr)/minmax(0,1fr) 270px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{grid-area:bar;display:flex;align-items:center;gap:6px;padding:4px 10px 4px 16px}
+h1{font-size:clamp(17px,4.6vw,26px);line-height:1.05;margin:0;flex:1}
+header button{width:46px;height:46px;padding:10px;border-radius:14px}
+header button:disabled{opacity:.35}
+header [hidden]{display:none}
+header svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#snd[aria-pressed=false] .on,#snd[aria-pressed=true] .off{display:none}
+#wrap{grid-area:paper;position:relative;overflow:hidden;background:var(--paper);touch-action:none;cursor:crosshair}
+#wrap canvas{position:absolute;left:0;top:0;transform-origin:0 0}
+#tip{position:absolute;inset:0;margin:auto;height:max-content;padding:0 24px;text-align:center;color:var(--ink);font-size:clamp(24px,6.5vw,40px);pointer-events:none;transition:opacity .4s}
+#tip.gone{opacity:0}
+</style>
+<header>
+<a class="home" href="../../" aria-label="Home" draggable="false"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11.500L12 4l9 7.500H18.500V20h-4.500v-5.500h-4V20H5.500v-8.500z"/></svg></a>
+<h1>Finger painting</h1>
+<button id="undo" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M8 5L3 10l5 5M3 10h11a6 6 0 0 1 0 12h-3" transform="translate(0 -2)"/></svg></button>
+<button id="new" aria-label="New paper"><svg viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v5h5M12 11v7M8.500 14.500h7"/></svg></button>
+<button id="save" aria-label="Save picture" hidden><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg></button>
+<button id="snd" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="on" d="M17 8.500q3 3.500 0 7M20 5.500q5 6.500 0 13"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+</header>
+<div id="wrap"><canvas id="cv" role="img" aria-label="Painting paper"></canvas><div id="tip">Dip your finger in a color, then paint here!</div></div>
+
+<style>
+#mix{grid-area:mix;display:flex;align-items:center;gap:10px;padding:8px 14px 0;min-height:66px}
+#fing{width:44px;height:58px;flex:none}
+#info{flex:1}
+#name{font-size:clamp(19px,5.2vw,26px);min-height:1.15em}
+#bar{display:flex;height:14px;margin-top:6px;border-radius:7px;overflow:hidden;background:#44445e;max-width:320px}
+#bar i{width:0}
+#size{display:flex;gap:2px}
+#size button{width:44px;height:48px;display:grid;place-items:center;border-radius:14px;border:3px solid transparent}
+#size button[aria-pressed=true]{border-color:#fff}
+#size i{border-radius:50%;background:#fff}
+#pots{grid-area:pots;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;width:100%;max-width:720px;margin:0 auto;padding:4px 8px 10px;align-content:center}
+#pots button{display:grid;justify-items:center;gap:1px;touch-action:none;font-size:clamp(14px,3.900vw,19px)}
+#pots svg{width:min(100%,92px);transition:transform .15s}
+#pots button:active svg{transform:scale(.9)}
+#pots .sel .ring{stroke:#fff;stroke-width:7}
+#pots.ask svg{animation:hop .35s ease-in-out 4 alternate}
+@keyframes hop{to{transform:translateY(-9px)}}
+@media(orientation:landscape) and (max-height:560px){#pots{grid-template-columns:repeat(3,minmax(0,1fr))}#pots svg{width:min(100%,17vh)}#size button{width:34px}}
+</style>
+<div id="mix">
+<svg id="fing" viewBox="0 0 44 58" aria-hidden="true"><defs><clipPath id="fc"><path d="M8 60V22a14 14 0 0 1 28 0V60z"/></clipPath></defs><path d="M8 60V22a14 14 0 0 1 28 0V60z" fill="#c98f6b"/><path d="M14 20a8 8 0 0 1 16 0v4q-8 4-16 0z" fill="#f0cdb6"/><path d="M13 42q9 3 18 0M14 47q8 3 16 0" stroke="#9c6747" stroke-width="2" fill="none"/><g clip-path="url(#fc)"><path id="load" d="M0 -40H44V0Q36 8 29 2T14 3T0 0Z"/></g><path d="M8 60V22a14 14 0 0 1 28 0V60" fill="none" stroke="#fff" stroke-width="2"/></svg>
+<div id="info"><div id="name" aria-live="polite">Clean finger</div><div id="bar"><i style="background:var(--r)"></i><i style="background:var(--y)"></i><i style="background:var(--b)"></i><i style="background:var(--w)"></i><i style="background:var(--k)"></i></div></div>
+<div id="size"></div>
+</div>
+<div id="pots"></div>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),wrap=$('wrap'),ctx=cv.getContext('2d');
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+
+/* Paint color: a smooth triangle between red, yellow and blue, whose edges pass
+   through orange, green and purple and whose middle is brown; white then tints it. */
+const R=[224,42,34],Y=[255,213,28],B=[31,92,216],O=[250,130,26],G=[46,160,72],P=[126,58,178],N=[104,66,44];
+const ctl=(m,a,b)=>m.map((v,i)=>2*v-(a[i]+b[i])/2);
+const Oc=ctl(O,R,Y),Gc=ctl(G,Y,B),Pc=ctl(P,R,B);
+const Nc=N.map((v,i)=>27*(v-(R[i]+Y[i]+B[i]+2*(Oc[i]+Gc[i]+Pc[i]))/9));
+const out=[0,0,0];
+// A little of a second color shows strongly, as it does in real paint.
+const blend=(r,y,b)=>{r=r>1e-4?r**.7:0;y=y>1e-4?y**.7:0;b=b>1e-4?b**.7:0;const t=r+y+b||1;return[r/t,y/t,b/t]};
+const K=[25,24,31];
+function rgb(r,y,b,w,k){
+  const t=r+y+b,tw=t+w;
+  if(tw<1e-5)out[0]=out[1]=out[2]=252;
+  else if(t<1e-5){out[0]=out[1]=252;out[2]=250}
+  else{
+    const f=w/tw;r/=t;y/=t;b/=t;
+    if(r<.999&&y<.999&&b<.999)[r,y,b]=blend(r,y,b);
+    for(let i=0;i<3;i++)out[i]=clamp((r*r*R[i]+y*y*Y[i]+b*b*B[i]+2*(r*y*Oc[i]+y*b*Gc[i]+r*b*Pc[i])+r*y*b*Nc[i]),0,255)*(1-f)+252*f;
+  }
+  if(k>1e-4){const d=(k/(tw+k))**.8;for(let i=0;i<3;i++)out[i]+=(K[i]-out[i])*d} // black is strong too
+  return out;
+}
+function colorName(r,y,b,w,k){
+  const t=r+y+b,a=t+w+k;
+  if(a<.02)return '';
+  const d=k/a;
+  if(d>.85)return 'Black';
+  if(t/a<.05)return d<.04?'White':d<.25?'Light gray':d<.6?'Gray':'Dark gray';
+  const dark=d>.12,f=dark?0:w/a,light=dark?'Dark ':f>.3?'Light ':'';
+  [r,y,b]=blend(r/t,y/t,b/t);
+  if(Math.min(r,y,b)>.13)return light+'brown';
+  if(r>=y&&b<=y||y>=r&&b<=r){ // red and yellow; dark orange is brown
+    if(y<.12)return f>.25?'Pink':light+'red';
+    if(dark)return y<.88?'Brown':'Olive green';
+    if(y<.3)return light+'red orange';if(y<.68)return light+'orange';if(y<.88)return light+'yellow orange';return light+'yellow'}
+  if(r<=y&&r<=b){
+    if(b<.1)return dark?'Olive green':light+'yellow';if(b<.3)return light+'yellow green';if(b<.68)return light+'green';if(b<.88)return light+'blue green';return light+'blue'}
+  if(r<.12)return light+'blue';if(r<.3)return light+'blue purple';if(r<.68)return light+'purple';if(r<.88)return light+'red purple';return f>.25?'Pink':light+'red';
+}
+const nice=s=>s?s[0].toUpperCase()+s.slice(1).toLowerCase():'';
+
+/* The paper: each cell holds red, yellow, blue, white, black (Q of them) and paint thickness. */
+let W=0,H=0,S=1,px=null,img=null,dirty=null,undo=[];
+const Q=5,C=6;
+const grain=Float32Array.from({length:4096},()=>Math.random()*7-3.5);
+function fit(force){
+  const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;
+  if(!px)S=clamp(Math.sqrt(1100000/(w*h)),.6,Math.min(1.5,Math.max(1,devicePixelRatio||1)));
+  const nw=Math.max(W,Math.ceil(w*S)),nh=Math.max(H,Math.ceil(h*S));
+  if(px&&!force&&nw===W&&nh===H)return;
+  const old=px,ow=W,oh=H;
+  px=new Float32Array(nw*nh*C);
+  for(let y=0;y<oh;y++)px.set(old.subarray(y*ow*C,(y+1)*ow*C),y*nw*C);
+  W=nw;H=nh;cv.width=W;cv.height=H;cv.style.width=W/S+'px';cv.style.height=H/S+'px';
+  img=ctx.createImageData(W,H);
+  all();draw();
+}
+const all=()=>{dirty=[0,0,W,H]};
+function mark(a,b,c,d){dirty=dirty?[Math.min(dirty[0],a),Math.min(dirty[1],b),Math.max(dirty[2],c),Math.max(dirty[3],d)]:[a,b,c,d]}
+let queued=false;
+function paint(){if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;draw();readout()})}}
+function draw(){
+  if(!dirty)return;
+  const x0=Math.max(0,dirty[0]-2),y0=Math.max(0,dirty[1]-2),x1=Math.min(W,dirty[2]+2),y1=Math.min(H,dirty[3]+2);dirty=null;
+  if(x1<=x0||y1<=y0)return;
+  const d=img.data;
+  for(let y=y0;y<y1;y++){
+    const up=y>0?-W*C:0,dn=y<H-1?W*C:0;
+    for(let x=x0;x<x1;x++){
+      const k=(y*W+x)*C,o=(y*W+x)*4,r=px[k],ye=px[k+1],b=px[k+2],w=px[k+3],bk=px[k+4],a=r+ye+b+w+bk,g=grain[(x*37+y*131+(x*y>>3))&4095];
+      let cr=220+g,cg=205+g,cb=180+g;
+      const lx=x>0?-C:0,rx=x<W-1?C:0;
+      const sl=(px[k+Q+rx]-px[k+Q+lx])+(px[k+Q+dn]-px[k+Q+up]);
+      if(a>.004){
+        const q=rgb(r,ye,b,w,bk),v=Math.min(1,a*1.7);
+        cr+=(q[0]-cr)*v;cg+=(q[1]-cg)*v;cb+=(q[2]-cb)*v;
+      }
+      const s=clamp(sl*95,-42,42),hi=sl>.28?(sl-.28)*110:0;
+      d[o]=cr+s+hi;d[o+1]=cg+s+hi;d[o+2]=cb+s+hi;d[o+3]=255;
+    }
+  }
+  ctx.putImageData(img,0,0,x0,y0,x1-x0,y1-y0);
+}
+
+/* The finger: a small patch of paint that trades color with the paper. */
+const SIZES=[['Little finger',13],['Finger',24],['Whole hand',42]];
+let size=1;
+const ridge=new Float32Array(1024);{let v=.5;for(let i=0;i<1024;i++){v=clamp(v*.55+Math.random()*.75-.12,0,1);ridge[i]=v}}
+const SUPPLY=3.5; // paint on a dipped finger, in fingerprints
+let hand={s:null,D:0,load:0,base:null};
+function patch(f){
+  const r=Math.round(SIZES[size][1]*S),D=2*r+1;
+  if(f.D===D)return;
+  const m=mean(f),n=new Float32Array(D*D*Q);
+  for(let i=0;i<n.length;i++)n[i]=m[i%Q];
+  f.s=n;f.D=D;f.r=r;
+}
+function mean(f){
+  const m=[0,0,0,0,0];if(!f.s)return m;
+  const D=f.D,h=D>>2;let n=0;
+  for(let y=h;y<D-h;y+=2)for(let x=h;x<D-h;x+=2){const k=(y*D+x)*Q;for(let p=0;p<Q;p++)m[p]+=f.s[k+p];n++}
+  return m.map(v=>v/n);
+}
+function stamp(f,cx,cy,ux,uy){
+  const r=f.r,D=f.D,s=f.s,on=f.load>0,flow=on?Math.min(1,f.load*4):0,ba=f.base;
+  cx=Math.round(cx);cy=Math.round(cy);
+  // What the wet paper gives up goes into the finger's supply (ba), and the
+  // other way round, so rubbing settles on a mixture and no color wins.
+  const net=[0,0,0,0,0];
+  for(let j=-r;j<=r;j++){
+    const y=cy+j;if(y<0||y>=H)continue;
+    for(let i=-r;i<=r;i++){
+      const x=cx+i;if(x<0||x>=W)continue;
+      const d=(i*i+j*j)/(r*r);if(d>1)continue;
+      const rg=ridge[((i*-uy+j*ux)/r*17+200)|0],m=Math.min(1,(1-d)*3)*(.55+.45*rg);
+      const k=(y*W+x)*C,q=((j+r)*D+i+r)*Q;
+      const a=px[k]+px[k+1]+px[k+2]+px[k+3]+px[k+4],sa=s[q]+s[q+1]+s[q+2]+s[q+3]+s[q+4];
+      if(a<.002&&sa<.002)continue;
+      const e=.13*m*Math.min(1,sa+.12),put=flow*.3*m*Math.max(0,1-a),pk=on?.14*m*a:.07*m;
+      let na=0,ns=0;
+      for(let p=0;p<Q;p++){
+        const c=px[k+p],v=s[q+p];
+        na+=px[k+p]=c*(1-e)+v*(e+put);
+        let t=v+(c-v)*pk;if(on){net[p]+=(c-v*a)*e;t+=(ba[p]-t)*.05*flow}
+        ns+=s[q+p]=t;
+      }
+      if(on&&ns>.001){const z=1+(1/ns-1)*flow;for(let p=0;p<Q;p++)s[q+p]*=z}
+      if(na>1){for(let p=0;p<Q;p++)px[k+p]/=na;na=1}
+      const rim=d>.72?.25*(1-Math.abs(d-.86)/.14):0;
+      px[k+Q]+=(na*(.25+.75*rg+rim)-px[k+Q])*.3*m;
+    }
+  }
+  if(on){let n=0;for(let p=0;p<Q;p++)n+=ba[p]=Math.max(0,ba[p]+net[p]/(SUPPLY*Math.PI*r*r));if(n>0)for(let p=0;p<Q;p++)ba[p]/=n}
+  mark(cx-r,cy-r,cx+r+1,cy+r+1);
+}
+function seg(f,x,y){
+  const st=Math.max(1,f.r*.2);let dx=x-f.x,dy=y-f.y,L=Math.hypot(dx,dy);
+  while(L>=st){
+    const ux=dx/L,uy=dy/L;
+    f.ux+=(ux-f.ux)*.35;f.uy+=(uy-f.uy)*.35;const n=Math.hypot(f.ux,f.uy)||1;
+    f.x+=ux*st;f.y+=uy*st;stamp(f,f.x,f.y,f.ux/n,f.uy/n);
+    f.load=Math.max(0,f.load-st/(f.r*75));
+    dx=x-f.x;dy=y-f.y;L=Math.hypot(dx,dy);
+  }
+}
+
+/* Voice and little sounds */
+let sound=true,ac=null,said='';
+function speak(t){if(!sound||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.85;u.pitch=1.15;speechSynthesis.speak(u)}catch(e){}}
+function tone(...f){if(!sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();f.forEach((q,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.frequency.setValueAtTime(q,t);o.frequency.exponentialRampToValueAtTime(q*1.5,t+.12);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)})}catch(e){}}
+
+/* What is on the finger right now */
+let active=new Map(),shown='';
+function readout(){
+  const f=active.size?[...active.values()].pop():hand,m=mean(f),a=m[0]+m[1]+m[2]+m[3]+m[4];
+  const n=nice(colorName(...m));
+  if(n!==shown||!n){shown=n;$('name').textContent=n||'Clean finger'}
+  [...$('bar').children].forEach((e,i)=>e.style.width=(a>.02?m[i]/a*100:0)+'%');
+  const c=rgb(...m),h=a>.02?Math.max(22,f.load*42*Math.min(1,a)):-10;
+  $('load').setAttribute('fill',`rgb(${c.map(Math.round)})`);$('load').setAttribute('transform',`translate(0 ${h})`);
+  return n;
+}
+
+const POTS=[['r','Red',[1,0,0,0,0]],['y','Yellow',[0,1,0,0,0]],['b','Blue',[0,0,1,0,0]],['w','White',[0,0,0,1,0]],['k','Black',[0,0,0,0,1]],['c','Wash']];
+$('pots').innerHTML=POTS.map(([c,n])=>`<button id="pot-${c}" aria-label="${c==='c'?'Wash finger':n+' paint'}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ring" cx="50" cy="50" r="45" fill="#8b8ba3" stroke="#5a5a76" stroke-width="3"/><circle cx="50" cy="50" r="37" fill="#4d4d68"/>${c==='c'?'<circle cx="50" cy="52" r="34" fill="#a9dcee"/><path d="M28 48q7-7 14 0t14 0t14 0M32 62q6-6 12 0t12 0t12 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>':`<circle cx="50" cy="52" r="34" fill="var(--${c})"/><path d="M50 86A34 34 0 0 0 84 52Q80 74 50 86Z" fill="#000" opacity=".18"/><path d="M34 58a16 13 0 1 1 26 8q-10 6-16-2" fill="none" stroke="#000" opacity=".13" stroke-width="5" stroke-linecap="round"/><path d="M26 42q6-13 19-15" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".7"/>`}</svg>${n}</button>`).join('');
+function dip(c){
+  const p=POTS.find(p=>p[0]===c);patch(hand);
+  document.querySelectorAll('#pots button').forEach(b=>b.classList.toggle('sel',b.id==='pot-'+c));
+  const v=p[2]||[0,0,0,0,0];
+  for(let i=0;i<hand.s.length;i++)hand.s[i]=v[i%Q];
+  hand.base=v.slice();hand.load=p[2]?1:0;
+  if(p[2]){tone(330);said=p[1]}else{tone(700,500);said=''}
+  speak(p[2]?p[1]:'Clean finger!');readout();
+}
+for(const [c] of POTS){
+  const b=$('pot-'+c);
+  b.onpointerdown=e=>{e.preventDefault();try{b.releasePointerCapture(e.pointerId)}catch(x){}dip(c)};
+  b.onclick=e=>{if(e.detail===0)dip(c)};
+  b.oncontextmenu=e=>e.preventDefault();
+}
+$('size').innerHTML=SIZES.map((z,i)=>`<button id="size-${i}" aria-label="${z[0]}" aria-pressed="${i===size}"><i style="width:${10+i*9}px;height:${10+i*9}px"></i></button>`).join('');
+SIZES.forEach((z,i)=>$('size-'+i).onclick=()=>{size=i;patch(hand);SIZES.forEach((_,j)=>$('size-'+j).setAttribute('aria-pressed',j===i));tone(300+i*-60);speak(z[0])});
+
+/* Put an 8-bit copy back on the paper, which may have grown since */
+function lay({u,w,h}){px.fill(0);for(let y=0;y<h;y++)for(let i=0,a=y*w*C,b=y*W*C;i<w*C;i++)px[b+i]=u[a+i]/200}
+const bytes=()=>{const u=new Uint8Array(px.length);for(let i=0;i<u.length;i++)u[i]=clamp(px[i]*200,0,255);return u};
+
+/* The painting stays on this iPad, so leaving the game doesn't lose it */
+const db=new Promise((ok,no)=>{try{const q=indexedDB.open('finger-painting',1);q.onupgradeneeded=()=>q.result.createObjectStore('art');q.onsuccess=()=>ok(q.result);q.onerror=no}catch(e){no(e)}});
+let conn=null;db.then(b=>conn=b).catch(()=>{});
+let timer=0,touched=false,unsaved=false;
+function write(){ // resolves once the painting is safely stored
+  clearTimeout(timer);if(!unsaved||!px||!conn)return Promise.resolve();
+  unsaved=false;
+  return new Promise(ok=>{try{const t=conn.transaction('art','readwrite');t.oncomplete=t.onerror=t.onabort=ok;t.objectStore('art').put({u:bytes(),w:W,h:H,s:S},'paper')}catch(e){ok()}});
+}
+document.querySelector('.home').addEventListener('click',e=>{ // store first, then leave
+  if(!unsaved)return;e.preventDefault();const to=e.currentTarget.href;
+  Promise.race([write(),new Promise(ok=>setTimeout(ok,1500))]).then(()=>location.href=to);
+});
+function store(){touched=unsaved=true;clearTimeout(timer);timer=setTimeout(write,700)}
+addEventListener('pagehide',write);document.addEventListener('visibilitychange',()=>{if(document.hidden)write()});
+function restore(){
+  db.then(b=>{const q=b.transaction('art').objectStore('art').get('paper');q.onsuccess=()=>{
+    const d=q.result;if(!d||touched||active.size||d.u.length!==d.w*d.h*C)return;
+    S=d.s;W=d.w;H=d.h;px=new Float32Array(W*H*C);lay(d);fit(true);patch(hand);
+    if(d.u.some(v=>v>4))$('tip').classList.add('gone');
+  }}).catch(()=>{});
+}
+
+/* Undo keeps small 8-bit copies */
+function keep(){const u=bytes();undo.push({u,w:W,h:H});if(undo.length>8)undo.shift();$('undo').disabled=false}
+$('undo').onclick=()=>{if(active.size||!undo.length)return;lay(undo.pop());all();draw();tone(500,400);$('undo').disabled=!undo.length;store()};
+$('new').onclick=()=>{if(active.size)return;keep();px.fill(0);all();draw();store();tone(400,500,600);speak('New paper!')};
+$('snd').onclick=e=>{sound=!sound;e.currentTarget.setAttribute('aria-pressed',sound);if(sound)tone(440);else try{speechSynthesis.cancel()}catch(x){}};
+
+/* Touch: every finger on the paper paints. A finger can also slide from a pot onto the paper. */
+const at=e=>{const b=wrap.getBoundingClientRect();return[(e.clientX-b.left)*S,(e.clientY-b.top)*S]};
+const inside=e=>{const b=wrap.getBoundingClientRect();return e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom};
+const fromPot=new Set();
+function down(e){
+  patch(hand);
+  const m=mean(hand);
+  if(m[0]+m[1]+m[2]+m[3]+m[4]<.02&&!px.some((v,i)=>v>.02)){ // clean finger, blank paper
+    $('pots').classList.remove('ask');void $('pots').offsetWidth;$('pots').classList.add('ask');speak('Dip your finger in a color!');return}
+  if(!active.size)keep();touched=true;
+  const [x,y]=at(e),f={s:hand.s.slice(),D:hand.D,r:hand.r,load:hand.load,base:hand.base&&hand.base.slice(),x,y,ux:0,uy:1};
+  active.set(e.pointerId,f);$('tip').classList.add('gone');
+  for(let i=0;i<5;i++)stamp(f,x,y,0,1);
+  paint();
+}
+wrap.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();try{wrap.setPointerCapture(e.pointerId)}catch(x){}down(e)});
+$('pots').addEventListener('pointerdown',e=>{if(e.target.closest('button'))fromPot.add(e.pointerId)});
+addEventListener('pointermove',e=>{
+  let f=active.get(e.pointerId);
+  if(!f){if(fromPot.has(e.pointerId)&&inside(e)){fromPot.delete(e.pointerId);down(e)}return}
+  const l=e.getCoalescedEvents?.()||[];
+  for(const v of l.length?l:[e])seg(f,...at(v));
+  paint();
+});
+function up(e){
+  fromPot.delete(e.pointerId);
+  const f=active.get(e.pointerId);if(!f)return;
+  active.delete(e.pointerId);
+  hand={s:f.s,D:f.D,r:f.r,load:f.load,base:f.base};patch(hand);
+  store();
+  const n=readout();
+  if(n&&n!==said&&!active.size){said=n;speak(n+'!')}
+}
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+for(const t of ['touchstart','touchmove'])wrap.addEventListener(t,e=>e.preventDefault(),{passive:false});
+wrap.oncontextmenu=e=>e.preventDefault();
+addEventListener('gesturestart',e=>e.preventDefault());
+
+/* Save opens the iPad's share sheet, which offers Save Image */
+try{if(navigator.canShare?.({files:[new File([],'a.png',{type:'image/png'})]}))$('save').hidden=false}catch(e){}
+$('save').onclick=()=>{
+  const c=document.createElement('canvas');c.width=Math.min(W,Math.round(wrap.clientWidth*S));c.height=Math.min(H,Math.round(wrap.clientHeight*S));
+  c.getContext('2d').drawImage(cv,0,0);
+  c.toBlob(b=>navigator.share({files:[new File([b],'finger-painting.png',{type:'image/png'})]}).catch(()=>{}),'image/png');
+};
+
+const size$=new ResizeObserver(()=>fit());size$.observe(wrap);
+fit();patch(hand);
+restore();
+}
+</script>
+<script src="../../app.js"></script>
+</body>
+</html>

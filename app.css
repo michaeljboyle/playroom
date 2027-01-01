@@ -1,0 +1,6 @@
+@font-face{font-family:Andika;font-weight:400;src:url(fonts/andika-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Andika;font-weight:700;src:url(fonts/andika-latin-700-normal.woff2) format("woff2")}
+/* Home button, first thing in every game's header */
+.home{flex:none;width:52px;height:52px;display:grid;place-items:center;color:inherit;border-radius:16px;-webkit-touch-callout:none}
+.home svg{width:36px;height:36px}
+.home:active{transform:scale(.9)}

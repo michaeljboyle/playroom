@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Color mixing bowl</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../icons/180.png">
+<link rel="stylesheet" href="../../app.css">
+<style>
+:root{--ink:#22223a;--r:#e5261f;--y:#ffd21a;--b:#1f62e0;--o:#ff8419;--g:#2fa84a;--p:#8038b8;--n:#7a4a2b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:#fff;color:var(--ink);font:700 17px/1.25 Andika,"Comic Sans MS",system-ui,sans-serif;overflow-x:clip;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px;border-radius:16px}
+svg{display:block;width:100%;height:100%}
+main{min-height:100%;height:100%;display:grid;grid-template:"bar" auto "shelf" auto "say" auto "bowl" minmax(150px,1fr) "eq" auto "pots" auto/minmax(0,1fr)}
+@media(orientation:landscape) and (max-height:560px){main{grid-template:"bar bar" auto "shelf shelf" auto "bowl say" auto "bowl eq" auto "bowl pots" minmax(120px,1fr)/minmax(0,1fr) minmax(0,1.2fr)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{grid-area:bar;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px}
+h1{font-size:clamp(18px,4.6vw,28px);line-height:1.05;margin:0;flex:1}
+header button{min-height:48px;border-radius:24px;padding:0 16px;border:3px solid var(--ink);background:#fff}
+#ask{background:var(--ink);color:#fff}
+#snd{width:48px;padding:9px}
+#snd[aria-pressed=false] .on{display:none}#snd[aria-pressed=true] .off{display:none}
+#shelf{grid-area:shelf;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;width:min(100%,680px);margin:auto;padding:0 12px}
+#shelf button{height:clamp(54px,11vh,96px);padding:3px;border-radius:16px;border:3px solid transparent}
+#shelf .want{border:3px dashed var(--ink);animation:nod 1s ease-in-out infinite alternate}
+#shelf .got svg{animation:pop .6s}
+#shelf .f{fill:#fff;transition:fill .6s}#shelf .done .f{fill:var(--c)}
+@keyframes nod{to{transform:translateY(-4px)}}
+@keyframes pop{40%{transform:scale(1.35) rotate(-8deg)}}
+</style>
+<header>
+<a class="home" href="../../" aria-label="Home" draggable="false"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11.500L12 4l9 7.500H18.500V20h-4.500v-5.500h-4V20H5.500v-8.500z"/></svg></a>
+<h1>Color mixing bowl</h1>
+<button id="ask">Ask me!</button>
+<button id="snd" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="on" d="M17 8.5q3 3.5 0 7M20 5.5q5 6.5 0 13"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+</header>
+<div id="shelf"></div>
+
+<style>
+#say{grid-area:say;margin:0;padding:8px 16px 0;text-align:center;font-size:clamp(21px,5.6vw,34px);line-height:1.15;min-height:calc(2.3em + 8px);display:grid;place-content:center}
+#bowl{grid-area:bowl;min-height:0;position:relative;padding:4px 16px}
+#bowl svg{position:absolute;inset:4px 0;height:calc(100% - 8px)}
+.dropin{transform-origin:100px 100px;animation:grow .5s cubic-bezier(.3,1.5,.6,1) both}
+.swirl{transform-origin:100px 100px;animation:swirl 1.1s ease-in both}
+.mixd{animation:fade .5s .75s both}
+.face{transform-origin:100px 100px;animation:grow .4s .1s both}.late{animation-delay:1.15s}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
+@keyframes grow{from{transform:scale(0)}}
+@keyframes swirl{from{transform:rotate(0) scale(0)}to{transform:rotate(540deg) scale(1.25)}}
+@keyframes fade{from{opacity:0}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+#eq{grid-area:eq;display:flex;justify-content:center;align-items:center;gap:8px;height:52px;font-size:28px}
+#eq i{width:38px;height:38px;border-radius:50%;border:3px solid var(--ink);background:var(--c,#fff)}
+#eq i.q{border-style:dashed}
+#eq i:last-of-type{width:46px;height:46px}
+#wash{margin-left:10px;min-height:44px;padding:0 14px;border:3px solid var(--ink);border-radius:22px;font-size:17px}
+#wash[hidden]{display:none}
+</style>
+<p id="say" aria-live="polite">Tap a paint drop!</p>
+<div id="bowl"><svg viewBox="0 0 200 200" role="img" aria-label="Mixing bowl">
+<defs><clipPath id="in"><circle cx="100" cy="100" r="80"/></clipPath></defs>
+<ellipse cx="104" cy="108" rx="92" ry="90" fill="#dcdce6"/>
+<circle cx="100" cy="100" r="92" fill="#fff" stroke="#22223a" stroke-width="4"/>
+<circle cx="100" cy="100" r="80" fill="#f0f0f5"/>
+<g id="paint" clip-path="url(#in)"></g>
+<path d="M28 74A76 76 0 0 1 74 28" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".75"/>
+<circle cx="100" cy="100" r="80" fill="none" stroke="#22223a" stroke-width="3"/>
+</svg></div>
+<div id="eq"></div>
+
+<style>
+#pots{grid-area:pots;background:var(--ink);color:#fff;padding:14px max(12px,calc(50% - 300px)) calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:center}
+#pots button{touch-action:none;font-size:clamp(19px,5vw,26px);display:grid;justify-items:center}
+#pots button:focus-visible{outline-color:#fff}
+#pots svg,.fly svg{width:clamp(84px,min(25vw,18vh),150px);height:clamp(84px,min(25vw,18vh),150px)}
+#pots button:active svg{transform:scale(.92)}
+#pots .hint svg{animation:hint .5s ease-in-out 6 alternate}
+@media(orientation:landscape) and (max-height:560px){#pots{padding-block:6px}#pots svg{width:min(20vh,80px);height:min(20vh,80px)}#say{font-size:20px;padding-top:0;min-height:2.3em}#shelf button{height:48px}header{padding-block:3px}}
+@keyframes hint{to{transform:translateY(-12px) scale(1.08)}}
+.fly{position:fixed;left:0;top:0;pointer-events:none;z-index:5}
+.conf{position:fixed;top:-30px;width:18px;height:18px;border-radius:50%;pointer-events:none;animation:fall 3s ease-in forwards}
+@keyframes fall{to{transform:translate(var(--dx),110vh)}}
+</style>
+<div id="pots"></div>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i), still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const NAME={r:'red',y:'yellow',b:'blue',o:'orange',g:'green',p:'purple',n:'brown'};
+const MIX={r:'r',y:'y',b:'b',ry:'o',by:'g',br:'p',bry:'n'};
+const NEED={r:['r'],y:['y'],b:['b'],o:['r','y'],g:['b','y'],p:['r','b']};
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const L='stroke="#22223a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
+const eyes=(a,b,y,r=4)=>`<circle cx="${a}" cy="${y}" r="${r}" fill="#22223a"/><circle cx="${b}" cy="${y}" r="${r}" fill="#22223a"/>`;
+const star=Array.from({length:24},(_,i)=>{const a=i*Math.PI/12,r=i%2?33:46;return (50+r*Math.sin(a)).toFixed(1)+','+(50-r*Math.cos(a)).toFixed(1)}).join(' ');
+const PICS=[
+ {c:'r',n:'strawberry',s:`<path class="f" ${L} d="M50 94C24 78 12 56 17 40C22 25 38 24 50 30C62 24 78 25 83 40C88 56 76 78 50 94Z"/><path fill="#fff" ${L} d="M50 32L30 36L36 24L22 16L42 18L50 6L58 18L78 16L64 24L70 36Z"/><path ${L} d="M34 50v3M50 48v3M66 50v3M41 64v3M59 64v3M50 78v3"/>`},
+ {c:'y',n:'sun',s:`<polygon class="f" ${L} points="${star}"/><circle class="f" ${L} cx="50" cy="50" r="27"/>${eyes(41,59,46)}<path fill="none" ${L} d="M40 56Q50 66 60 56"/>`},
+ {c:'b',n:'whale',s:`<path fill="none" ${L} d="M40 28Q40 14 28 14M40 28Q40 14 52 14"/><path class="f" ${L} d="M8 62C8 40 24 32 42 32C62 32 68 50 78 48Q80 38 72 28Q84 28 86 38Q92 28 98 34Q96 48 88 54C88 76 70 88 44 88C20 88 8 78 8 62Z"/>${eyes(28,28,56)}<path fill="none" ${L} d="M12 70Q24 76 36 68"/>`},
+ {c:'o',n:'pumpkin',s:`<path fill="#fff" ${L} d="M46 28Q46 14 56 8L64 13Q56 18 56 28Z"/><ellipse class="f" ${L} cx="28" cy="58" rx="22" ry="29"/><ellipse class="f" ${L} cx="72" cy="58" rx="22" ry="29"/><ellipse class="f" ${L} cx="50" cy="58" rx="22" ry="32"/>${eyes(42,58,52)}<path fill="none" ${L} d="M40 64Q50 74 60 64"/>`},
+ {c:'g',n:'frog',s:`<circle class="f" ${L} cx="28" cy="30" r="17"/><circle class="f" ${L} cx="72" cy="30" r="17"/><path class="f" ${L} d="M6 62C6 42 24 34 50 34S94 42 94 62S74 90 50 90S6 82 6 62Z"/><circle fill="#fff" cx="28" cy="29" r="9"/><circle fill="#fff" cx="72" cy="29" r="9"/>${eyes(29,71,30,5)}<path fill="none" ${L} d="M26 62Q50 82 74 62"/>`},
+ {c:'p',n:'grapes',s:`<path fill="none" ${L} d="M50 24Q48 12 58 6"/><path fill="#fff" ${L} d="M50 22Q28 24 24 8Q44 4 50 22Z"/>${[[26,36],[50,34],[74,36],[38,55],[62,55],[50,75]].map(a=>`<circle class="f" ${L} cx="${a[0]}" cy="${a[1]}" r="14"/>`).join('')}`}
+];
+const DROP='M50 4C62 24 88 44 88 64A38 34 0 0 1 12 64C12 44 38 24 50 4Z';
+const drop=c=>`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${DROP}" fill="var(--${c})" stroke="#fff" stroke-width="3"/><path d="M84 54A38 34 0 0 1 22 82A44 36 0 0 0 84 54Z" fill="#000" opacity=".14"/><path d="M26 50Q30 40 38 32" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".7"/><g class="eye"><circle cx="38" cy="58" r="7" fill="#fff"/><circle cx="62" cy="58" r="7" fill="#fff"/><circle cx="39" cy="58" r="4" fill="#22223a"/><circle cx="61" cy="58" r="4" fill="#22223a"/></g><path d="M40 72Q50 82 60 72" fill="none" stroke="#22223a" stroke-width="4" stroke-linecap="round"/></svg>`;
+
+let drops=[],done=[],quest=null,stale=false,busy=false,sound=true,ac=null,timer=0;
+
+$('shelf').innerHTML=PICS.map(p=>`<button id="pic-${p.c}" style="--c:var(--${p.c})" aria-label="${cap(p.n)}"><svg viewBox="0 0 100 100" aria-hidden="true">${p.s}</svg></button>`).join('');
+$('pots').innerHTML=['r','y','b'].map(c=>`<button id="pot-${c}">${drop(c)}<span>${cap(NAME[c])}</span></button>`).join('');
+
+function speak(t){
+  if(!sound||!window.speechSynthesis)return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.85;u.pitch=1.15;speechSynthesis.speak(u)}catch(e){}
+}
+function tune(...f){
+  if(!sound)return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+    f.forEach((q,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;o.type='triangle';o.frequency.value=q;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.26)})}catch(e){}
+}
+function say(t){$('say').textContent=t;speak(t)}
+const uniq=()=>['b','r','y'].filter(c=>drops.includes(c));
+const color=()=>MIX[uniq().join('')];
+
+function shelf(){
+  for(const p of PICS){const b=$('pic-'+p.c);b.classList.toggle('done',done.includes(p.c));b.classList.toggle('want',quest===p.c)}
+  $('ask').textContent=done.length===6?'Play again':'Ask me!';
+}
+function eq(){
+  const u=drops.filter((c,i)=>drops.indexOf(c)===i),dot=c=>`<i style="--c:var(--${c})"></i>`,q='<i class="q"></i>';
+  const a=u.length?u.map(dot):[q];if(a.length<2)a.push(q);
+  $('eq').innerHTML=a.join('<span>+</span>')+'<span>=</span>'+(u.length>1?dot(color()):q)+`<button id="wash" ${drops.length?'':'hidden'}>Wash</button>`;
+  $('wash').onclick=()=>{if(busy)return;wash();tune(700,500,350);say(quest?want():'All clean! Tap a paint drop.')};
+}
+const face=late=>`<g class="face ${late?'late':''}"><g class="eye"><circle cx="76" cy="90" r="13" fill="#fff"/><circle cx="124" cy="90" r="13" fill="#fff"/><circle cx="78" cy="91" r="7" fill="#22223a"/><circle cx="122" cy="91" r="7" fill="#22223a"/></g><path d="M78 118Q100 142 122 118" fill="none" stroke="#22223a" stroke-width="6" stroke-linecap="round"/></g>`;
+const disc=(c,k)=>`<circle class="${k}" cx="100" cy="100" r="82" fill="var(--${c})"/>`;
+function wash(){drops=[];stale=false;$('paint').innerHTML='';eq()}
+function hint(){for(const c of NEED[quest]){const b=$('pot-'+c);b.classList.remove('hint');void b.offsetWidth;b.classList.add('hint')}}
+const pic=c=>PICS.find(p=>p.c===c);
+const verb=c=>c==='p'?'want':'wants';
+const want=()=>`The ${pic(quest).n} ${verb(quest)} ${NAME[quest]}!`;
+
+function add(c){
+  if(busy)return;
+  clearTimeout(timer);
+  document.querySelectorAll('.hint').forEach(b=>b.classList.remove('hint'));
+  if(stale||color()==='n')wash();
+  const was=color(),had=drops.includes(c);
+  drops.push(c);
+  const now=color(),P=$('paint');
+  if(!was){P.innerHTML=disc(c,'dropin')+face();tune(440);eq();react(now,`${cap(NAME[c])}!`);return}
+  if(had){tune(440);react(now,now===c?`${cap(NAME[c])} and ${NAME[c]} is still ${NAME[c]}!`:`More ${NAME[c]}! Still ${NAME[now]}.`);return}
+  busy=true;
+  P.innerHTML=disc(was,'')+`<g class="swirl" fill="none" stroke="var(--${c})" stroke-width="30" stroke-linecap="round">${[0,120,240].map(a=>`<path transform="rotate(${a} 100 100)" d="M100 100C100 70 130 50 155 72S176 130 150 150"/>`).join('')}</g>`+disc(now,'mixd')+face(1);
+  tune(300,350,400,450,500);
+  $('say').textContent=`${cap(NAME[was])} and ${NAME[c]} make...`;
+  const txt=now==='n'?'All three colors make brown!':`${cap(NAME[was])} and ${NAME[c]} make ${NAME[now]}!`;
+  timer=setTimeout(()=>{busy=false;eq();react(now,txt)},still?300:1150);
+}
+function react(now,txt){
+  if(quest){
+    if(now===quest){const p=pic(quest);quest=null;stale=true;paint(now);say(`${txt} You helped the ${p.n}!`);finish();return}
+    const n=uniq().length,ok=uniq().every(c=>NEED[quest].includes(c));
+    if(n===1&&ok){say(`${txt} Now add one more color.`);return}
+    if(n===1&&NEED[quest].length===2){say(`${txt} Now add one more color.`);return}
+    stale=true;hint();
+    say(NEED[quest].length===1?`That's ${NAME[now]}. Can you find ${NAME[quest]}?`:`You made ${NAME[now]}! For ${NAME[quest]}, try ${NEED[quest].map(c=>NAME[c]).join(' and ')}.`);
+    return;
+  }
+  const fresh=NEED[now]&&!done.includes(now);
+  if(fresh)paint(now);
+  say(txt);
+  if(fresh)finish();
+}
+function paint(c){
+  if(!done.includes(c))done.push(c);
+  shelf();const b=$('pic-'+c);b.classList.remove('got');void b.offsetWidth;b.classList.add('got');
+  tune(523,659,784,1047);
+}
+function finish(){
+  if(done.length<6)return;
+  const t=$('say').textContent;
+  timer=setTimeout(()=>{if($('say').textContent===t)say('Hooray! You made every color!')},3500);
+  if(still)return;
+  for(let i=0;i<48;i++){const d=document.createElement('div');d.className='conf';d.style.cssText=`left:${Math.random()*100}%;background:var(--${'rygbop'[i%6]});--dx:${Math.random()*120-60}px;animation-delay:${Math.random()*1.2}s`;document.body.append(d);setTimeout(()=>d.remove(),4500)}
+}
+function start(c){
+  if(busy)return;
+  clearTimeout(timer);
+  const again=quest===c;quest=c;wash();shelf();tune(523,659);
+  if(again){hint();say(`${want()} Try ${NEED[c].map(x=>NAME[x]).join(' and ')}.`)}
+  else say(want()+(NEED[c].length>1?' Which two colors make it?':' Can you find it?'));
+}
+$('ask').onclick=()=>{
+  if(busy)return;
+  if(done.length===6){clearTimeout(timer);done=[];quest=null;wash();shelf();say('Tap a paint drop!');return}
+  if(quest)return start(quest);
+  start(PICS.find(p=>!done.includes(p.c)).c);
+};
+for(const p of PICS)$('pic-'+p.c).onclick=()=>start(p.c);
+$('snd').onclick=e=>{sound=!sound;e.currentTarget.setAttribute('aria-pressed',sound);if(sound)tune(523);else try{speechSynthesis.cancel()}catch(x){}};
+
+function fly(c,x,y){
+  if(busy)return;
+  if(still)return add(c);
+  busy=true;
+  const g=ghost(c),b=$('bowl').getBoundingClientRect(),h=g.offsetWidth/2;
+  const at=(x,y,s)=>`translate(${x-h}px,${y-h}px) scale(${s})`;
+  const end=()=>{g.remove();busy=false;add(c)};
+  const a=g.animate([{transform:at(x,y,1)},{transform:at(b.left+b.width/2,b.top+b.height/2,.5)}],{duration:320,easing:'ease-in'});
+  a.onfinish=end;
+}
+function ghost(c){const g=document.createElement('div');g.className='fly';g.innerHTML=drop(c);document.body.append(g);return g}
+for(const c of ['r','y','b']){
+  const b=$('pot-'+c);let s=null;
+  b.onpointerdown=e=>{if(s||busy)return;s={id:e.pointerId,x:e.clientX,y:e.clientY,g:null};try{b.setPointerCapture(e.pointerId)}catch(x){}};
+  b.onpointermove=e=>{
+    if(!s||e.pointerId!==s.id)return;
+    if(!s.g&&Math.hypot(e.clientX-s.x,e.clientY-s.y)>14)s.g=ghost(c);
+    if(s.g){const h=s.g.offsetWidth/2;s.g.style.transform=`translate(${e.clientX-h}px,${e.clientY-h}px)`}
+  };
+  b.onpointerup=e=>{
+    if(!s||e.pointerId!==s.id)return;
+    const moved=!!s.g;s.g?.remove();s=null;
+    const r=$('pots').getBoundingClientRect(),out=e.clientY<r.top||e.clientX<r.left;
+    if(!moved){const q=b.querySelector('svg').getBoundingClientRect();fly(c,q.left+q.width/2,q.top+q.height/2)}
+    else if(out)fly(c,e.clientX,e.clientY);
+  };
+  b.onpointercancel=()=>{s?.g?.remove();s=null};
+  b.onclick=e=>{if(e.detail===0)add(c)};
+  b.oncontextmenu=e=>e.preventDefault();
+}
+shelf();eq();
+}
+</script>
+<script src="../../app.js"></script>
+</body>
+</html>
