@@ -132,9 +132,9 @@ const COLORS=['#e5261f','#1f62e0','#8038b8','#ff8419'];
 
 const label=(s,x,y,fill,size=s.length>1?42:54)=>`<text x="${x}" y="${y}" font-size="${size}" fill="${fill}">${s.toUpperCase()}</text>`;
 const car=(s,c)=>`<svg viewBox="0 0 100 100" aria-hidden="true"><path ${L} stroke-width="6" d="M0 76H100"/><rect x="5" y="10" width="90" height="68" rx="9" fill="${c}" ${L}/><rect x="15" y="17" width="70" height="54" rx="6" fill="#fff"/>${label(s,50,63,'#22223a')}${wheel(26,86,10)}${wheel(74,86,10)}</svg>`;
-const empty=s=>`<svg class="empty" viewBox="0 0 100 100" aria-hidden="true"><rect x="6" y="10" width="88" height="68" rx="9" fill="#ffffffb0" stroke="#22223a" stroke-width="4" stroke-dasharray="9 7"/>${s?label(s,50,63,'#6a6a86'):`<path fill="none" stroke="#6a6a86" stroke-width="6" stroke-linecap="round" d="M62 30q9 14 0 28M73 24q14 20 0 40"/><path fill="#6a6a86" d="M22 36v16h11l17 13V23L33 36z"/>`}<circle cx="26" cy="86" r="10" fill="none" stroke="#22223a" stroke-width="3" stroke-dasharray="6 5"/><circle cx="74" cy="86" r="10" fill="none" stroke="#22223a" stroke-width="3" stroke-dasharray="6 5"/></svg>`;
+const empty=(s,now)=>`<svg class="empty" viewBox="0 0 100 100" aria-hidden="true"><rect x="6" y="10" width="88" height="68" rx="9" fill="#ffffffb0" stroke="#22223a" stroke-width="4" stroke-dasharray="9 7"/>${s?label(s,50,63,'#6a6a86'):!now?'':`<path fill="none" stroke="#6a6a86" stroke-width="6" stroke-linecap="round" d="M62 30q9 14 0 28M73 24q14 20 0 40"/><path fill="#6a6a86" d="M22 36v16h11l17 13V23L33 36z"/>`}<circle cx="26" cy="86" r="10" fill="none" stroke="#22223a" stroke-width="3" stroke-dasharray="6 5"/><circle cx="74" cy="86" r="10" fill="none" stroke="#22223a" stroke-width="3" stroke-dasharray="6 5"/></svg>`;
 
-// ---- What he knows, kept on the iPad: 0 new ... 3 knows it by ear ----
+// ---- What he knows, kept on the iPad: 0 new ... 3 knows it well ----
 let store={};try{store=JSON.parse(localStorage.getItem('letter-train'))||{}}catch(e){}
 store.know=store.know||{};
 const save=()=>{try{localStorage.setItem('letter-train',JSON.stringify(store))}catch(e){}};
@@ -173,8 +173,10 @@ const whistle=()=>{for(const [t,l] of [[0,.3],[.35,.8]])for(const f of [587,740,
 const chug=()=>{for(let i=0;i<9;i++)tone(i%2?80:100,i*(.3-i*.015),.1,'sawtooth',.06)};
 
 // ---- The game ----
+const BEAT=1000; // spelling and counting clips say one thing each beat (tools/letter-train-voice.py)
 let mode='abc',load=null,at=0,misses=0,busy=true,going=false,run=0,idle=0,last='';
-const seen=()=>!sound||know(load.items[at])<2||misses>0; // is the letter drawn on the empty space?
+// The empty space keeps its letter secret, so he has to listen. It shows as help after two misses, or when sound is off.
+const seen=()=>!sound||misses>1;
 const find=()=>'find-'+load.items[at];
 
 // The newest few trains he is still learning, weakest first; another joins once he knows most of these.
@@ -193,7 +195,7 @@ function others(s){
 }
 function size(){const n=load?load.items.length:3;
   $('line').style.setProperty('--u',Math.min((innerWidth-16)/(n+1.3),$('line').clientHeight*.42,200)+'px')}
-function slots(){load.items.forEach((s,i)=>{if(i<at)return;const el=$('s'+i);el.className='slot'+(i===at?' now':'');el.innerHTML=empty(i===at?(seen()?s:''):know(s)<2||!sound?s:'')})}
+function slots(){load.items.forEach((s,i)=>{if(i<at)return;const el=$('s'+i);el.className='slot'+(i===at?' now':'');el.innerHTML=empty(!sound||i===at&&seen()?s:'',i===at)})}
 function arrive(){
   run++;clearTimeout(idle);hush();
   load=next();last=load.key;at=0;misses=0;busy=true;
@@ -201,6 +203,7 @@ function arrive(){
   const T=$('train');T.className='in';
   T.innerHTML=`<button id="engine" aria-label="Say it again"><svg viewBox="0 0 130 100" aria-hidden="true">${engine}</svg></button>`+load.items.map((s,i)=>`<div class="slot" id="s${i}"></div>`).join('');
   $('engine').onclick=()=>{if(!going)return start();restart($('engine'),'hop');puff();if(!busy)ask()};
+  $('train').onclick=e=>{if(!busy&&e.target.closest('.slot.now'))ask()};
   size();slots();void T.offsetWidth;T.className='';
   if(going){chug();const me=run;setTimeout(()=>{if(me===run)deal()},still?100:1300)}
   else{$('yard').innerHTML=`<button id="go" aria-label="Start"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#2fa84a" stroke="#fff" stroke-width="5"/><path d="M38 27L74 50L38 73Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/></svg></button>`;$('go').onclick=start}
@@ -253,7 +256,7 @@ async function depart(me){
   // Each car hops as its letter is said, then the picture comes up with the word.
   const b=sound&&ac&&load.key!=='your-name'?await clip(load.key):null;
   if(me!==run)return;
-  const step=b?(b.duration*1000-(num?0:550))/n:280;
+  const step=b?BEAT:280;
   const spoken=load.key==='your-name'?null:say(load.key);
   for(let i=0;i<n;i++){restart($('s'+i),'hop');if(!spoken)tone(440+i*55);await wait(step);if(me!==run)return}
   const last=+load.items[n-1];

@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np, soundfile as sf
 from kokoro_onnx import Kokoro
 
-VOICE, SPEED = 'af_heart', .85
+VOICE, SPEED, BEAT = 'af_heart', .85, 1.0
 # Letter names are given as sounds, so "A" is never read as "uh".
 LETTERS = dict(a='ˈA', b='bˈi', c='sˈi', d='dˈi', e='ˈi', f='ˈɛf', g='ʤˈi', h='ˈAʧ', i='ˈI', j='ʤˈA',
   k='kˈA', l='ˈɛl', m='ˈɛm', n='ˈɛn', o='ˈO', p='pˈi', q='kjˈu', r='ˈɑɹ', s='ˈɛs', t='tˈi', u='jˈu',
@@ -27,22 +27,52 @@ for k, v in LETTERS.items():
 for i, w in enumerate(NUMBERS, 1):
     CLIPS |= {f'find-{i}': (f'Can you find the number {w}?', False), f'thats-{i}': (f"That's {w}.", False),
       f'yes-{i}': (f'Yes, {w}!', False)}
-for a, b in COUNTS: CLIPS[f'count-{a}-{b}'] = (', '.join(NUMBERS[a - 1:b]).capitalize() + '!', False)
-for w in WORDS: CLIPS[w] = (w, 'spell')  # "S, U, N. Sun!"
+for a, b in COUNTS: CLIPS[f'count-{a}-{b}'] = (NUMBERS[a - 1:b], 'paced')
+for w in WORDS: CLIPS[w] = ([*w, w], 'paced')  # "S ... U ... N ... Sun!"
 
 models, only = Path(sys.argv[1]), sys.argv[2:]
 out = Path(__file__).resolve().parent.parent / 'games/letter-train/voice'
 out.mkdir(parents=True, exist_ok=True)
 tts = Kokoro(str(models / 'kokoro-v1.0.onnx'), str(models / 'voices-v1.0.bin'))
+
+def trim(a, rate):
+    loud = np.flatnonzero(np.abs(a) > .01 * np.abs(a).max())
+    return a[max(0, loud[0] - int(.03 * rate)):loud[-1] + int(.08 * rate)]
+
+def speak(text, sounds, speed=SPEED):
+    a, rate = tts.create(text, voice=VOICE, speed=speed, lang='en-us', is_phonemes=sounds)
+    return trim(a, rate), rate
+
+cache = {}
+def part(x):
+    """One letter or word, cut from "Yes. X." at the pause, which keeps lone vowels clean."""
+    if x not in cache:
+        a, rate = speak('jˈɛs. ' + (LETTERS.get(x) or tts.tokenizer.phonemize(x, 'en-us')) + '.', True, .8)
+        step = rate // 200
+        level = np.array([np.abs(a[i:i + step]).max() for i in range(0, len(a) - step, step)]) / np.abs(a).max()
+        edges = np.flatnonzero(np.diff(np.r_[0, level < .03, 0]))
+        gaps = sorted(((j - i) * 5, j * step) for i, j in zip(edges[::2], edges[1::2]) if i > 20 and j < len(level) - 20)
+        assert gaps and gaps[-1][0] >= 60 and (len(gaps) == 1 or gaps[-1][0] > 1.3 * gaps[-2][0]), (x, 'no clear pause', gaps)
+        cut = trim(a[gaps[-1][1] - int(.03 * rate):], rate)
+        fade = int(.01 * rate)
+        cut[:fade] *= np.linspace(0, 1, fade)
+        cache[x] = cut / np.abs(cut).max(), rate
+    return cache[x]
+
+def paced(parts):
+    """One part every BEAT seconds. The game hops a train car on each beat, so keep BEAT the same there."""
+    said, beat = [part(x)[0] for x in parts], int(BEAT * part(parts[0])[1])
+    out = np.zeros(beat * (len(said) - 1) + len(said[-1]))
+    for k, x in enumerate(said):
+        assert len(x) < beat or k == len(said) - 1, (parts[k], 'longer than a beat')
+        out[beat * k:beat * k + len(x)] = x
+    return out, beat / BEAT
+
 for name, (text, sounds) in CLIPS.items():
     if only and name not in only: continue
-    if sounds == 'spell':
-        text = ', '.join(LETTERS[c] for c in text) + '. ' + tts.tokenizer.phonemize(text, 'en-us') + '!'
-    a, rate = tts.create(text, voice=VOICE, speed=SPEED, lang='en-us', is_phonemes=bool(sounds))
-    loud = np.flatnonzero(np.abs(a) > .01 * np.abs(a).max())
-    a = a[max(0, loud[0] - int(.03 * rate)):loud[-1] + int(.08 * rate)]
+    a, rate = paced(text) if sounds == 'paced' else speak(text, sounds)
     a = a / np.abs(a).max() * .9
     with tempfile.NamedTemporaryFile(suffix='.wav') as f:
-        sf.write(f.name, a, rate)
+        sf.write(f.name, a, int(rate))
         subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f.name, '-ac', '1', '-b:a', '64k', str(out / f'{name}.mp3')], check=True)
     print(f'{name} {len(a) / rate:.2f}s')
