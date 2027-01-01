@@ -252,7 +252,7 @@ function deal(){
   const s=load.items[at],c=shuffle(COLORS);
   $('yard').innerHTML=shuffle([s,...others(s)]).map((x,i)=>`<button class="car" data-s="${x}" data-c="${c[i]}" aria-label="${x.toUpperCase()}">${car(x,c[i])}</button>`).join('');
   for(const b of document.querySelectorAll('.car')){hands(b);clip('thats-'+b.dataset.s)}
-  clip('yes-'+s);if(at===load.items.length-1){clip(load.key);clip('aboard')}
+  clip('name-'+s);if(at===load.items.length-1){clip(load.key);clip('aboard')}
   busy=false;ask();
 }
 function ask(...first){say(...first,find());rest(0)}
@@ -282,7 +282,7 @@ async function choose(b){
     if(me!==run)return;
   }
   clunk();puff();restart(slot,'hop');
-  await say('yes-'+s);await wait(250);
+  await say('name-'+s);await wait(250);
   if(me!==run)return;
   at++;
   if(at<load.items.length)deal();else depart(me);

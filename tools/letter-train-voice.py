@@ -24,10 +24,10 @@ PHRASES = {'aboard': 'All aboard the train!', 'your-name': "That's your name!"}
 # Whole phrases, never a letter on its own: the model adds a stray sound to a lone vowel.
 CLIPS = {k: (v, False) for k, v in PHRASES.items()}
 for k, v in LETTERS.items():
-    CLIPS |= {f'find-{k}': (f'kæn ju fˈInd ðə lˈɛTəɹ {v}?', True), f'thats-{k}': (f'ðˈæts {v}.', True), f'yes-{k}': (f'jˈɛs, {v}!', True)}
+    CLIPS |= {f'find-{k}': (f'kæn ju fˈInd ðə lˈɛTəɹ {v}?', True), f'thats-{k}': (f'ðˈæts {v}.', True), f'name-{k}': ([k], 'paced')}
 for i, w in enumerate(NUMBERS, 1):
     CLIPS |= {f'find-{i}': (f'Can you find the number {w}?', False), f'thats-{i}': (f"That's {w}.", False),
-      f'yes-{i}': (f'Yes, {w}!', False)}
+      f'name-{i}': ([w], 'paced')}
 for a, b in COUNTS: CLIPS[f'count-{a}-{b}'] = (NUMBERS[a - 1:b], 'paced')
 for w in WORDS: CLIPS[w] = ([*w, w], 'paced')  # "S ... U ... N ... Sun!"
 
