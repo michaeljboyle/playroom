@@ -11,6 +11,7 @@ self.GAMES = [
   { id: 'rocket-countdown', name: 'Rocket countdown', color: '#7a35b0', ink: '#ffffff', files: [
     ...Array.from({ length: 20 }, (_, i) => i + 1).flatMap(n => [`find-${n}`, `thats-${n}`, `name-${n}`]),
     ...'moon mercury venus mars jupiter saturn uranus neptune'.split(' ').flatMap(p => [p, `made-it-${p}`]),
-    'launch', 'blast-off', 'all',
+    'launch', 'blast-off', 'all', 'mission-order', 'mission-mixed', 'mission-clouds', 'mission-aliens',
+    'how-many', 'count-them', 'new-number',
   ].map(f => `voice/${f}.mp3`) },
 ];
