@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rocket countdown</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../icons/180.png">
+<link rel="stylesheet" href="../../app.css">
+<style>
+:root{--ink:#22223a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:var(--ink);color:var(--ink);font:700 18px/1.25 Andika,"Comic Sans MS",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #ffd21a;outline-offset:3px;border-radius:16px}
+svg{display:block;width:100%;height:100%;overflow:visible}
+svg text{font-family:Andika,"Comic Sans MS",system-ui,sans-serif;font-weight:700;text-anchor:middle}
+main{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+header{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#fff}
+h1{font-size:clamp(18px,3.6vw,28px);line-height:1.05;margin:0;flex:1}
+header button{min-width:56px;height:48px;border-radius:24px;padding:0 14px;border:3px solid var(--ink);background:#fff}
+header button:focus-visible{outline-color:var(--ink)}
+header button[aria-pressed=true].level{background:var(--ink);color:#fff}
+#snd{min-width:48px;width:48px;padding:9px}
+#snd[aria-pressed=false] .on,#snd[aria-pressed=true] .off{display:none}
+@media(max-width:480px){h1{display:none}header{justify-content:space-between;gap:6px;padding-inline:8px}}
+
+/* Places he has landed */
+#shelf{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;width:min(100%,720px);margin:0 auto;padding:8px 12px 4px}
+#shelf button{height:clamp(38px,7vh,64px);padding:2px;opacity:.28;filter:grayscale(1)}
+#shelf .got{opacity:1;filter:none}
+
+/* Everything on the stage is placed in pixels by size(), so nothing can overlap */
+#stage{position:relative;overflow:hidden}
+#stage>*{position:absolute}
+#ground{left:0;right:0;bottom:0;background:#5a5a80;border-top:5px solid #8a8ab0;transition:transform 1.8s ease-in}
+.flying #ground{transform:translateY(110%)}
+#rocket{touch-action:manipulation}
+#rocket.shake{animation:shake .12s linear infinite}
+#fire{opacity:0;transform-box:fill-box;transform-origin:50% 0}
+.lit #fire{opacity:1;animation:burn .14s linear infinite alternate}
+.pod.now-wrong{animation:no .5s}
+.pod.hint{animation:hint .45s ease-in-out 6 alternate}
+.pod svg{animation:rise .4s cubic-bezier(.3,1.5,.6,1) both;pointer-events:none}
+#count,#place{color:#fff;text-align:center;white-space:nowrap}
+#count span{display:block;animation:tick .9s ease-out both}
+#place{letter-spacing:.04em}
+#big{animation:hint .6s ease-in-out infinite alternate}
+#big:active{opacity:.8}
+#world svg,#place{animation:rise .8s cubic-bezier(.3,1.3,.6,1) both}
+@keyframes rise{from{transform:scale(0)}}
+@keyframes tick{from{transform:scale(1.7);opacity:0}30%{transform:scale(1);opacity:1}}
+@keyframes no{20%,60%{transform:translateX(-10%)}40%,80%{transform:translateX(10%)}}
+@keyframes hint{to{transform:scale(1.1)}}
+@keyframes burn{from{transform:scaleY(.8)}to{transform:scaleY(1.15)}}
+@keyframes shake{25%{transform:translate(-2px,1px)}75%{transform:translate(2px,-1px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<a class="home" href="../../" aria-label="Home" draggable="false"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11.500L12 4l9 7.500H18.500V20h-4.500v-5.500h-4V20H5.500v-8.500z"/></svg></a>
+<h1>Rocket countdown</h1>
+<button class="level" id="l5" aria-label="Numbers 1 to 5">5</button>
+<button class="level" id="l10" aria-label="Numbers 1 to 10">10</button>
+<button class="level" id="l20" aria-label="Numbers 11 to 20">20</button>
+<button id="snd" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="on" d="M17 8.500q3 3.500 0 7M20 5.500q5 6.500 0 13"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+</header>
+<div id="shelf"></div>
+<section id="stage"></section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i), still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const shuffle=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const restart=(el,c)=>{el.classList.remove(c);void el.getBoundingClientRect();el.classList.add(c)};
+const BEAT=1000; // one number of the countdown each beat
+
+// ---- Pictures ----
+const L='stroke="#22223a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
+const face=(x,y)=>`<circle cx="${x-9}" cy="${y-4}" r="4" fill="#22223a"/><circle cx="${x+9}" cy="${y-4}" r="4" fill="#22223a"/><path fill="none" ${L} d="M${x-9} ${y+5}Q${x} ${y+14} ${x+9} ${y+5}"/>`;
+const ball=(c,inside='',r=40,eyes=50)=>`<clipPath id="ID"><circle cx="50" cy="50" r="${r}"/></clipPath><circle cx="50" cy="50" r="${r}" fill="${c}"/><g clip-path="url(#ID)">${inside}</g><circle cx="50" cy="50" r="${r}" fill="none" ${L}/>${face(50,eyes)}`;
+const band=(y,h,c)=>`<rect x="0" y="${y}" width="100" height="${h}" fill="${c}"/>`;
+const dots=(c,...d)=>d.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`).join('');
+// id, name, picture, and how far down the picture the ground is (for landing)
+const PLACES=[
+ ['moon','Moon',ball('#e6e6ee',dots('#c3c3d2',[26,34,8],[70,28,6],[76,66,9],[34,76,7]))],
+ ['mars','Mars',ball('#e5562f',dots('#b83c1c',[24,62,9],[72,30,8],[66,78,6])+'<ellipse cx="50" cy="10" rx="18" ry="7" fill="#fff"/>')],
+ ['venus','Venus',ball('#f5c46b',band(24,8,'#e0a545')+band(66,9,'#e0a545')+band(82,6,'#ffe0a0'))],
+ ['mercury','Mercury',ball('#a89a8c',dots('#857769',[28,30,7],[74,40,6],[62,74,8],[28,68,5]))],
+ ['jupiter','Jupiter',ball('#f0d0a8',band(18,9,'#c9854f')+band(34,6,'#dba673')+band(64,10,'#c9854f')+band(80,6,'#dba673')+'<ellipse cx="72" cy="69" rx="11" ry="6" fill="#d8432b"/>',44),.06],
+ ['saturn','Saturn',`<g transform="rotate(-14 50 54)"><ellipse cx="50" cy="54" rx="44" ry="13" fill="none" stroke="#22223a" stroke-width="12"/><ellipse cx="50" cy="54" rx="44" ry="13" fill="none" stroke="#ffb35c" stroke-width="6"/></g>${ball('#f7dc8f',band(22,5,'#e2bd62')+band(72,7,'#e2bd62'),31,38)}<clipPath id="IDf"><rect x="-10" y="54" width="120" height="40"/></clipPath><g transform="rotate(-14 50 54)"><g clip-path="url(#IDf)"><ellipse cx="50" cy="54" rx="44" ry="13" fill="none" stroke="#22223a" stroke-width="12"/><ellipse cx="50" cy="54" rx="44" ry="13" fill="none" stroke="#ffb35c" stroke-width="6"/></g></g>`,.19],
+ ['uranus','Uranus',ball('#9fe3e6',band(70,8,'#7fcdd2')+band(24,5,'#c4f2f3'))],
+ ['neptune','Neptune',ball('#3f6fe8',band(26,6,'#6f95f5')+band(72,7,'#2c52b8')+'<ellipse cx="26" cy="64" rx="9" ry="5" fill="#2c52b8"/>')]
+];
+let uid=0;const world=i=>`<svg viewBox="0 0 100 100" aria-hidden="true">${PLACES[i][2].replaceAll('ID','w'+ ++uid)}</svg>`;
+const HUES=['#ffd21a','#ff8f5a','#7ed957','#6ec6ff','#f48fd0'];
+const pod=(n,c)=>`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="${c}" ${L}/><circle cx="50" cy="50" r="36" fill="#fff"/><text x="50" y="68" font-size="${n>9?44:54}" fill="#22223a">${n}</text></svg>`;
+// The porthole asks the question: a speaker, or the number itself once he needs help.
+const porthole=()=>state==='fuel'&&ready?(shown()?`<text x="100" y="122" font-size="${nums[at]>9?40:50}" fill="#22223a">${nums[at]}</text>`:`<path fill="#22223a" d="M74 96v18h12l18 14V82L86 96z"/><path fill="none" stroke="#22223a" stroke-width="6" stroke-linecap="round" d="M113 94q8 11 0 22M123 87q14 18 0 36"/>`):`<g transform="translate(100 105) scale(1.6) translate(-100 -105)">${face(100,104)}</g>`;
+const rocket=()=>{
+  const n=nums.length,h=96/n;
+  return `<svg viewBox="0 0 200 330" aria-hidden="true"><g id="fire"><path fill="#ff8419" ${L} d="M66 262Q56 306 100 328Q144 306 134 262Z"/><path fill="#ffd21a" d="M82 262Q76 292 100 306Q124 292 118 262Z"/></g>
+<path fill="#e5261f" ${L} stroke-width="5" d="M50 176L12 232V270L54 250ZM150 176L188 232V270L146 250Z"/><path fill="#fff" ${L} stroke-width="5" d="M100 6Q166 70 150 262H50Q34 70 100 6Z"/><path fill="#e5261f" ${L} stroke-width="5" d="M100 6Q130 34 143 68H57Q70 34 100 6Z"/>
+<circle cx="100" cy="105" r="32" fill="#dff3ff" ${L} stroke-width="5"/><g id="port">${porthole()}</g>
+<rect x="74" y="150" width="52" height="100" rx="8" fill="#d5d5e2" ${L}/>${nums.map((_,i)=>`<rect class="fuel" x="78" y="${(248-(i+1)*h).toFixed(1)}" width="44" height="${(h-2).toFixed(1)}" rx="2" fill="${i<at?'#2fa84a':'#f4f4fa'}"/>`).join('')}</svg>`;
+};
+const button=(c,d)=>`<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="${c}" stroke="#fff" stroke-width="5"/>${d}</svg>`;
+const GO=button('#2fa84a','<path d="M38 27L74 50L38 73Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>');
+const LAUNCH=button('#e5261f','<path d="M50 20Q68 38 62 66H38Q32 38 50 20Z" fill="#fff"/><path d="M36 52L24 68V74L37 68ZM64 52L76 68V74L63 68Z" fill="#fff"/><circle cx="50" cy="45" r="6" fill="#e5261f"/><path d="M43 70H57L50 84Z" fill="#ffd21a"/>');
+
+// ---- Kept on the iPad: which numbers, and where he has been ----
+let store={};try{store=JSON.parse(localStorage.getItem('rocket-countdown'))||{}}catch(e){}
+store.level=[5,10,20].includes(store.level)?store.level:5;store.been=Array.isArray(store.been)?store.been.filter(k=>PLACES.some(p=>p[0]===k)):[];
+const save=()=>{try{localStorage.setItem('rocket-countdown',JSON.stringify(store))}catch(e){}};
+
+// ---- Sound ----
+let sound=true,ac=null,talk=0,voice=null,roar=null;
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+const clips=new Map();
+function audio(){if(!ac)try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}return ac}
+function clip(n){
+  if(!clips.has(n))clips.set(n,fetch(`voice/${n}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((y,x)=>audio().decodeAudioData(b,y,x))).catch(()=>{clips.delete(n);return null}));
+  return clips.get(n);
+}
+function hush(){talk++;try{voice?.stop()}catch(e){}voice=null}
+// Says clips one after another. Resolves false if something else spoke over it.
+async function say(...names){
+  hush();const me=talk;
+  for(const n of names){
+    if(!sound||!ac)await wait(500);
+    else{
+      const b=await clip(n);if(me!==talk)return false;
+      if(b){const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start();voice=s;await wait(b.duration*1000+120)}
+    }
+    if(me!==talk)return false;
+  }
+  return true;
+}
+function tone(f,at=0,len=.25,type='triangle',vol=.1){
+  if(!sound||!ac)return;
+  const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len);
+}
+function rumble(sec){
+  quiet();if(!sound||!ac)return;
+  const b=ac.createBuffer(1,ac.sampleRate*sec|0,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=b;f.type='lowpass';
+  f.frequency.setValueAtTime(140,t);f.frequency.linearRampToValueAtTime(700,t+sec*.6);g.gain.setValueAtTime(.05,t);g.gain.linearRampToValueAtTime(.3,t+sec*.4);g.gain.linearRampToValueAtTime(.001,t+sec);
+  s.connect(f).connect(g).connect(ac.destination);s.start();roar=s;
+}
+function quiet(){try{roar?.stop()}catch(e){}roar=null}
+
+// ---- The game: fuel -> ready -> count -> fly -> there ----
+let state='fuel',ready=false,nums=[1],order=[],at=0,misses=0,busy=true,run=0,idle=0,going=false,dest=0;
+const shown=()=>!sound||misses>1;
+const find=()=>'find-'+nums[at];
+function shelf(){
+  $('shelf').innerHTML=PLACES.map(([k,n],i)=>`<button class="${store.been.includes(k)?'got':''}" data-k="${k}" aria-label="${n}">${world(i)}</button>`).join('');
+}
+$('shelf').onclick=e=>{const b=e.target.closest('.got');if(!b||!going||state==='count'||state==='fly')return;audio()?.resume();restart(b,'x');say(b.dataset.k)};
+
+function prepare(){
+  run++;clearTimeout(idle);hush();quiet();
+  state='fuel';ready=false;at=0;misses=0;busy=true;
+  nums=Array.from({length:store.level===5?5:10},(_,i)=>i+(store.level===20?11:1));
+  order=shuffle(nums).map(n=>({n,c:HUES[Math.random()*HUES.length|0],dx:Math.random()*2-1,dy:Math.random()*2-1}));
+  if(PLACES.every(p=>store.been.includes(p[0])))store.been=[],save();
+  dest=PLACES.findIndex(p=>!store.been.includes(p[0]));
+  for(const k of [5,10,20])$('l'+k).setAttribute('aria-pressed',k===store.level);
+  shelf();
+  $('stage').className='';
+  $('stage').innerHTML=`<div id="stars">${stars()}</div><div id="ground"></div><button id="rocket" aria-label="Say it again">${rocket()}</button><div id="pods"></div>`;
+  $('rocket').onclick=()=>{if(!going)return start();if(!busy)ask()};
+  if(going)fuel();else big(GO,'Start',start);
+  size();
+}
+function stars(){return `<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${Array.from({length:70},()=>`<circle cx="${Math.random()*1000|0}" cy="${Math.random()*1000|0}" r="${(1+Math.random()*2.5).toFixed(1)}" fill="#fff" opacity="${(.3+Math.random()*.7).toFixed(2)}"/>`).join('')}</svg>`}
+function big(svg,name,f){$('big')?.remove();$('stage').insertAdjacentHTML('beforeend',`<button id="big" aria-label="${name}">${svg}</button>`);$('big').onclick=f;size()}
+function start(){audio()?.resume();going=true;tone(523);tone(784,.12);$('big')?.remove();fuel()}
+function fuel(){
+  ready=true;
+  $('pods').innerHTML=order.map(o=>`<button class="pod" data-n="${o.n}" aria-label="${o.n}">${pod(o.n,o.c)}</button>`).join('');
+  $('pods').onclick=e=>{const b=e.target.closest('.pod');if(b)choose(b)};
+  for(const n of nums){clip('find-'+n);clip('thats-'+n);clip('name-'+n)}
+  for(const c of ['launch','blast-off','made-it-'+PLACES[dest][0]])clip(c);
+  if(store.level===20)for(let i=1;i<11;i++)clip('name-'+i);
+  size();port();busy=false;ask();
+}
+const port=()=>{$('port').innerHTML=porthole()};
+function ask(...first){say(...first,find());rest(0)}
+// If nothing happens, ask again; then show which one. After that, wait quietly.
+function rest(n){clearTimeout(idle);if(n<2)idle=setTimeout(()=>{if(busy||document.hidden)return;if(n)hint();say(find());rest(n+1)},11000)}
+const podFor=n=>document.querySelector(`.pod[data-n="${n}"]`);
+function hint(){const b=podFor(nums[at]);if(b)restart(b,'hint')}
+
+async function choose(b){
+  if(busy)return;
+  clearTimeout(idle);
+  const n=+b.dataset.n,me=run;
+  if(n!==nums[at]){misses++;restart(b,'now-wrong');tone(220,0,.2);port();if(misses>1)hint();ask('thats-'+n);return}
+  busy=true;hush();
+  const r=b.getBoundingClientRect(),t=document.querySelectorAll('.fuel')[at].getBoundingClientRect();
+  b.className='pod';b.style.zIndex=3;
+  if(!still)await b.animate([{transform:'none'},{transform:`translate(${t.left+t.width/2-r.left-r.width/2}px,${t.top+t.height/2-r.top-r.height/2}px) scale(.2)`}],{duration:520,easing:'ease-in-out'}).finished;
+  b.remove();if(me!==run)return;
+  document.querySelectorAll('.fuel')[at].setAttribute('fill','#2fa84a');
+  for(let i=0;i<3;i++)tone(300+at*35+i*70,i*.06,.15);
+  await say('name-'+n);await wait(250);if(me!==run)return;
+  at++;misses=0;
+  if(at<nums.length){port();busy=false;ask();return}
+  state='ready';port();
+  big(LAUNCH,'Launch',countdown);say('launch');
+  idle=setTimeout(()=>{if(me===run&&state==='ready')say('launch')},10000);
+}
+async function countdown(){
+  if(state!=='ready')return;
+  state='count';clearTimeout(idle);hush();const me=run;audio()?.resume();
+  $('big').remove();$('stage').insertAdjacentHTML('beforeend','<div id="count" aria-live="assertive"></div>');size();
+  await wait(300);
+  for(let n=nums.at(-1);n>0;n--){
+    if(me!==run)return;
+    $('count').innerHTML=`<span>${n}</span>`;tone(n>3?330:440,0,.12);say('name-'+n);
+    if(n===3)$('rocket').classList.add('shake');
+    await wait(BEAT);
+  }
+  if(me!==run)return;
+  state='fly';$('count').innerHTML='';
+  $('stage').classList.add('lit');rumble(4.5);say('blast-off');
+  await wait(700);if(me!==run)return;
+  $('stage').classList.add('flying');$('rocket').classList.remove('shake');
+  const up=-($('stage').clientHeight+$('rocket').offsetHeight);
+  if(!still)await $('rocket').animate([{transform:'none'},{transform:`translateY(${up}px)`}],{duration:2600,easing:'cubic-bezier(.6,0,.9,.6)',fill:'forwards'}).finished;
+  await wait(300);if(me!==run)return;
+  land(me);
+}
+async function land(me){
+  const [k,name]=PLACES[dest];
+  state='there';$('stage').className='there lit';
+  $('pods').remove();$('count').remove();$('ground').remove();
+  $('rocket').getAnimations().forEach(a=>a.cancel());
+  $('rocket').insertAdjacentHTML('beforebegin',`<div id="world">${world(dest)}</div>`);
+  size();
+  if(!still)await $('rocket').animate([{transform:`translateY(${-$('stage').clientHeight}px)`},{transform:'none'}],{duration:2000,easing:'cubic-bezier(.1,.6,.3,1)'}).finished;
+  if(me!==run)return;
+  $('stage').classList.remove('lit');quiet();
+  [523,659,784,1047].forEach((f,i)=>tone(f,i*.11));
+  store.been.push(k);save();shelf();
+  $('stage').insertAdjacentHTML('beforeend',`<div id="place">${name}</div>`);size();
+  await say('made-it-'+k);if(me!==run)return;
+  if(store.been.length===PLACES.length)await say('all');
+  if(me!==run)return;
+  big(GO,'Fly again',prepare);
+}
+
+// Places everything in pixels: rocket on one side and numbers on the other, or stacked when the screen is tall.
+function size(){
+  const W=$('stage').clientWidth,H=$('stage').clientHeight,box=(el,x,y,w,h)=>{if(el)el.style.cssText+=`;left:${x|0}px;top:${y|0}px;width:${w|0}px;height:${h|0}px`};
+  box($('stars'),0,0,W,H);
+  const wide=W>H*1.05,foot=Math.max(18,H*.07),R=200/330;
+  if(state==='there'){
+    // top to bottom: name, rocket, world; the button waits beside them, or below when tall
+    const go=Math.min(130,wide?W*.18:H*.16),inner=wide?H:H-go-14,cap=Math.min(64,inner*.13),rh=Math.min(inner*.4,W*.7),feet=cap+6+rh*.82,top=PLACES[dest][3]||.1,wh=Math.min((inner-feet-4)/(1-top-.04),W*.94);
+    if($('place')){box($('place'),0,4,W,cap);$('place').style.fontSize=cap*.78+'px';$('place').style.lineHeight=cap+'px'}
+    box($('rocket'),W/2-rh*R/2,cap+6,rh*R,rh);
+    box($('world'),W/2-wh/2,feet-wh*(top+.015),wh,wh);
+    box($('big'),wide?W*.84-go/2:W/2-go/2,wide?H/2-go/2:H-go-8,go,go);
+    return;
+  }
+  const rh=wide?Math.min(H-foot-16,W*.36/R):Math.min(H*.46,W*.8/R),rw=rh*R;
+  const A=wide?{x:W*.38,y:8,w:W*.62-12,h:H-foot-20}:{x:8,y:8,w:W-16,h:H-foot-rh-24};
+  if($('ground'))$('ground').style.height=foot+'px';
+  box($('rocket'),(wide?W*.19:W/2)-rw/2,H-foot-rh*(270/330),rw,rh);
+  box($('pods'),0,0,0,0);
+  const n=order.length;let best={s:0};
+  for(let c=1;c<=n;c++){const q=Math.ceil(n/c),s=Math.min(A.w/c,A.h/q);if(s>best.s)best={s,c,q}}
+  const d=Math.min(best.s*.84,140),cw=A.w/best.c,ch=A.h/best.q;
+  order.forEach((o,i)=>{const q=i/best.c|0,inRow=q===best.q-1?n-q*best.c:best.c,x=A.x+A.w/2+((i%best.c)-(inRow-1)/2)*cw,y=A.y+(q+.5)*ch;
+    const b=podFor(o.n);if(b){b.style.position='absolute';box(b,x-d/2+o.dx*Math.min((cw-d)/2,d*.3),y-d/2+o.dy*Math.min((ch-d)/2,d*.3),d,d)}});
+  const g=Math.min(A.w,A.h,230)*.9;box($('big'),A.x+A.w/2-g/2,A.y+A.h/2-g/2,g,g);
+  if($('count')){const f=Math.min(A.h*.8,A.w*.55);box($('count'),A.x,A.y,A.w,A.h);$('count').style.fontSize=f+'px';$('count').style.lineHeight=A.h+'px'}
+}
+
+// ---- Buttons ----
+for(const k of [5,10,20])$('l'+k).onclick=()=>{if(going)audio()?.resume();store.level=k;save();prepare()};
+$('snd').onclick=()=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);if(!sound){hush();quiet()}else if(going){audio()?.resume();if(!busy)ask()}if(state==='fuel')port()};
+// iPad pauses sound when the app is left; wake it on the next touch.
+addEventListener('pointerdown',()=>{if(going&&ac&&ac.state!=='running')ac.resume()},true);
+addEventListener('resize',size);
+prepare();
+}
+</script>
+<script src="../../app.js"></script>
+</body>
+</html>

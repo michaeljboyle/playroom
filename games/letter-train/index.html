@@ -217,7 +217,7 @@ const whistle=()=>{for(const [t,l] of [[0,.3],[.35,.8]])for(const f of [587,740,
 const chug=()=>{for(let i=0;i<9;i++)tone(i%2?80:100,i*(.3-i*.015),.1,'sawtooth',.06)};
 
 // ---- The game ----
-const BEAT=1000; // spelling and counting clips say one thing each beat (tools/letter-train-voice.py)
+const BEAT=1000; // spelling and counting clips say one thing each beat (tools/voice.py)
 let mode='abc',load=null,at=0,misses=0,busy=true,going=false,run=0,idle=0,last='';
 // The empty space keeps its letter secret, so he has to listen. It shows as help after two misses, or when sound is off.
 const seen=()=>!sound||misses>1;
