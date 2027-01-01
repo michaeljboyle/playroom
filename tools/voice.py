@@ -18,7 +18,8 @@ LETTERS = dict(a='ˈA', b='bˈi', c='sˈi', d='dˈi', e='ˈi', f='ˈɛf', g='ʤ�
   k='kˈA', l='ˈɛl', m='ˈɛm', n='ˈɛn', o='ˈO', p='pˈi', q='kjˈu', r='ˈɑɹ', s='ˈɛs', t='tˈi', u='jˈu',
   v='vˈi', w='dˈʌbᵊlju', x='ˈɛks', y='wˈI', z='zˈi')
 NUMBERS = '''one two three four five six seven eight nine ten eleven twelve thirteen
-  fourteen fifteen sixteen seventeen eighteen nineteen twenty'''.split()
+  fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one twenty-two twenty-three
+  twenty-four twenty-five twenty-six twenty-seven twenty-eight twenty-nine thirty'''.split()
 WORDS = 'sun jet moon star bus van sky dog flag taxi train plane rocket wheel zoo queen'.split()
 COUNTS = [(1, 3), (1, 5), (4, 6), (5, 8), (6, 10), (1, 10)]
 PHRASES = {'aboard': 'All aboard the train!', 'your-name': "That's your name!"}
@@ -26,11 +27,12 @@ PHRASES = {'aboard': 'All aboard the train!', 'your-name': "That's your name!"}
 CLIPS = {k: (v, False) for k, v in PHRASES.items()}
 for k, v in LETTERS.items():
     CLIPS |= {f'find-{k}': (f'kæn ju fˈInd ðə lˈɛTəɹ {v}?', True), f'thats-{k}': (f'ðˈæts {v}.', True), f'name-{k}': ([k], 'paced')}
-ROCKET = {}
+ROCKET, STARS = {}, {}
 for i, w in enumerate(NUMBERS, 1):
     said = {f'find-{i}': (f'Can you find the number {w}?', False), f'thats-{i}': (f"That's {w}.", False),
       f'name-{i}': ([w], 'paced')}
-    ROCKET |= said
+    STARS |= said
+    if i <= 20: ROCKET |= said
     if i <= 10: CLIPS |= said
 for a, b in COUNTS: CLIPS[f'count-{a}-{b}'] = (NUMBERS[a - 1:b], 'paced')
 for w in WORDS: CLIPS[w] = ([*w, w], 'paced')  # "S ... U ... N ... Sun!"
@@ -45,8 +47,15 @@ for w in PLACES:
     the = 'the Moon' if w == 'moon' else w.capitalize()
     ROCKET |= {w: ([w], 'paced'), f'made-it-{w}': (f'You made it to {the}!', 'lively')}
 
+STARS |= {'start': ('Connect the stars!', 'lively'), 'all': ('Wow! You filled the whole sky!', 'lively'),
+  'cassiopeia': ("It's Cassiopeia!", 'lively'), 'big-dipper': ("It's the Big Dipper!", 'lively')}
+for w in '''star house ice-cream crown sailboat fish heart moon tree cat duck rocket whale car ufo butterfly plane
+  robot castle dinosaur octopus train'''.split():
+    thing = {'ufo': 'UFO', 'ice-cream': 'ice cream'}.get(w, w)
+    STARS[w] = (f"You made {'the' if w == 'moon' else 'an' if w in ('ice-cream', 'octopus') else 'a'} {thing}!", 'lively')
+
 models, game, only = Path(sys.argv[1]), sys.argv[2], sys.argv[3:]
-CLIPS = {'letter-train': CLIPS, 'rocket-countdown': ROCKET}[game]
+CLIPS = {'letter-train': CLIPS, 'rocket-countdown': ROCKET, 'star-shapes': STARS}[game]
 out = Path(__file__).resolve().parent.parent / 'games' / game / 'voice'
 out.mkdir(parents=True, exist_ok=True)
 tts = Kokoro(str(models / 'kokoro-v1.0.onnx'), str(models / 'voices-v1.0.bin'))
