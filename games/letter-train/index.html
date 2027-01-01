@@ -22,9 +22,13 @@ header{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area
 h1{font-size:clamp(18px,3.6vw,28px);line-height:1.05;margin:0;flex:1}
 header button{min-width:56px;height:48px;border-radius:24px;padding:0 14px;border:3px solid var(--ink);background:#fff}
 header button[aria-pressed=true].mode{background:var(--ink);color:#fff}
-#snd{min-width:48px;width:48px;padding:9px}
+#snd,#grown{min-width:48px;width:48px;padding:9px}
+#grown{touch-action:none;background:linear-gradient(#ffd21a,#ffd21a) bottom/100% 0 no-repeat #fff}
+#grown.held{background-size:100% 100%;transition:background-size 1.2s linear}
+#tip{position:fixed;right:16px;top:calc(68px + env(safe-area-inset-top));z-index:4;margin:0;padding:8px 16px;border-radius:20px;background:var(--ink);color:#fff}
+#tip[hidden]{display:none}
 #snd[aria-pressed=false] .on,#snd[aria-pressed=true] .off{display:none}
-@media(max-width:480px){h1{display:none}header{justify-content:space-between;gap:6px;padding-inline:8px}header button{padding:0 9px;min-width:46px}}
+@media(max-width:480px){h1{display:none}header{justify-content:space-between;gap:6px;padding-inline:8px}header button{padding:0 9px;min-width:46px}header .home{width:40px}#snd,#grown{width:46px;min-width:46px}}
 
 /* The line: the train stands on it, and its picture comes up behind */
 #line{position:relative;display:grid;align-items:end;overflow:hidden;background:linear-gradient(#bfe6ff 0 calc(100% - 46px),#5fbf5a calc(100% - 46px))}
@@ -59,6 +63,20 @@ dialog p{margin:0;font-weight:400}
 dialog div{display:flex;gap:10px;justify-content:flex-end}
 dialog button{min-height:48px;border-radius:24px;padding:0 20px;border:3px solid var(--ink)}
 dialog button[value=ok]{background:var(--ink);color:#fff}
+#voice{width:min(96vw,640px);max-height:calc(100dvh - 24px);padding:0;overflow:auto;-webkit-overflow-scrolling:touch}
+#voice header{flex-wrap:wrap;position:sticky;top:0;z-index:1;justify-content:space-between;padding:16px 20px;border-bottom:3px solid var(--ink)}
+#voice h2{margin:0;font-size:26px}
+#voice section{padding:16px 20px;display:grid;gap:12px}
+#voice .tools{flex-wrap:wrap;justify-content:flex-start}
+#voice #note{flex:1 0 100%;min-height:1.25em;font-weight:700}
+#voice ul{list-style:none;margin:0;padding:0}
+#voice li{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:2px solid #dcdce6}
+#voice li span{flex:1;font-size:22px}
+#voice li small{display:block;font-size:15px;font-weight:400}
+#voice button:disabled{opacity:.3;cursor:default}
+#voice .rec{min-width:104px}
+#voice .rec.on{background:#c81e18;color:#fff}
+@media(max-width:480px){#voice li{flex-wrap:wrap}#voice li span{flex:1 0 100%}#voice li button{flex:1;padding:0 12px}#voice .rec{min-width:88px}#voice section{padding-inline:12px}}
 @keyframes rise{from{transform:scale(0)}}
 @keyframes hop{50%{transform:translateY(-22%)}}
 @keyframes glow{from{transform:scale(.96)}to{transform:scale(1.04)}}
@@ -76,9 +94,10 @@ dialog button[value=ok]{background:var(--ink);color:#fff}
 <button class="mode" id="m-abc" aria-label="Letters">ABC</button>
 <button class="mode" id="m-num" aria-label="Numbers">123</button>
 <button class="mode" id="m-name">Name</button>
-<button id="edit" aria-label="Change the name" hidden>✎</button>
 <button id="snd" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="on" d="M17 8.500q3 3.500 0 7M20 5.500q5 6.500 0 13"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+<button id="grown" aria-label="Grown-ups: press and hold"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7" r="4.500"/><path d="M3.500 21a8.500 7.500 0 0 1 17 0z"/></svg></button>
 </header>
+<p id="tip" role="status" hidden>Grown-ups: press and hold</p>
 <section id="line"><div id="pic" aria-live="polite"></div><div id="rail"></div><div id="train"></div></section>
 <section id="yard"></section>
 </main>
@@ -88,6 +107,14 @@ dialog button[value=ok]{background:var(--ink);color:#fff}
 <p>It stays on this iPad.</p>
 <div><button value="no" formnovalidate>Cancel</button><button value="ok">Save</button></div>
 </form></dialog>
+<dialog id="voice" aria-labelledby="vh"><header><h2 id="vh">Grown-ups</h2><button id="vdone">Done</button><p id="note" role="status"></p></header>
+<section>
+<p>Record your own voice. Tap Record, say it, then tap Stop. Anything you skip keeps the voice that came with the game.</p>
+<ul id="list"></ul>
+<p>Recordings stay on this iPad. Save a copy in case they get cleared.</p>
+<div class="tools"><button id="vsave">Save a copy</button><button id="vopen">Open a copy</button><button id="vname">Change the name</button></div>
+<input id="vfile" type="file" accept=".json,application/json" hidden>
+</section></dialog>
 
 <script>
 {
@@ -142,23 +169,33 @@ const know=s=>store.know[s]||0;
 const learn=(s,d)=>{store.know[s]=Math.max(0,Math.min(3,know(s)+d));save()};
 
 // ---- Sound ----
-let sound=true,ac=null,talk=0,voice=null;
-try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
-const clips=new Map();
+let sound=true,ac=null,talk=0,voice=[];
+const session=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}};
+session('playback');
+const clips=new Map(),mine=new Map(); // the game's voice, and the grown-up's recordings
+function ownBuffer(n){
+  const v=mine.get(n);if(!v||!ac)return null;
+  if(!v.buf){v.buf=ac.createBuffer(1,v.pcm.length,v.rate);v.buf.copyToChannel(Float32Array.from(v.pcm,x=>x/32768),0)}
+  return v.buf;
+}
 function audio(){if(!ac)try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}return ac}
 function clip(n){
   if(!clips.has(n))clips.set(n,fetch(`voice/${n}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((y,x)=>audio().decodeAudioData(b,y,x))).catch(()=>{clips.delete(n);return null}));
   return clips.get(n);
 }
-function hush(){talk++;try{voice?.stop()}catch(e){}voice=null}
+function hush(){talk++;for(const v of voice)try{v.stop()}catch(e){}voice=[]}
 // Says clips one after another. Resolves true when finished, false if something else spoke over it.
 async function say(...names){
   hush();const me=talk;
   for(const n of names){
     if(!sound||!ac){await wait(500)}
     else{
-      const b=await clip(n);if(me!==talk)return false;
-      if(b){const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start();voice=s;await wait(b.duration*1000+120)}
+      const b=await clip(n),own=ownBuffer(n);if(me!==talk)return false;
+      // A recorded word takes the place of the last beat, after the spelling.
+      const beats=own&&PIC[n]?n.length*BEAT/1000:0,parts=own?[...(beats&&b?[[b,beats]]:[]),[own,own.duration]]:b?[[b,b.duration]]:[];
+      let t=ac.currentTime,total=0;voice=[];
+      for(const [x,len] of parts){const s=ac.createBufferSource();s.buffer=x;s.connect(ac.destination);s.start(t+total,0,len);voice.push(s);total+=len}
+      if(parts.length)await wait(total*1000+120);
     }
     if(me!==talk)return false;
   }
@@ -292,12 +329,107 @@ function hands(b){
   b.onclick=e=>{if(e.detail===0)choose(b)};
 }
 
+// ---- Grown-ups: your own voice, kept on the iPad as {rate, pcm} per clip ----
+const SAY=[...Object.keys(PIC).map(w=>[w,w[0].toUpperCase()+w.slice(1)+'!']),['aboard','All aboard!','As the train leaves'],['your-name','Their name!','After the name train, like “You spelled Sam!”']];
+const db=new Promise((ok,no)=>{try{const q=indexedDB.open('letter-train',1);q.onupgradeneeded=()=>q.result.createObjectStore('voice');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});
+db.catch(()=>{});
+const change=async f=>{const d=await db;return new Promise((ok,no)=>{const t=d.transaction('voice','readwrite');f(t.objectStore('voice'));t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)})};
+db.then(d=>{const q=d.transaction('voice').objectStore('voice').openCursor();q.onsuccess=()=>{const c=q.result;if(c){if(!mine.has(c.key))mine.set(c.key,c.value);c.continue()}}}).catch(()=>{});
+const note=t=>{$('note').textContent=t};
+async function keep(entries){
+  await change(st=>{for(const [k,v] of entries)st.put(v,k)});
+  for(const [k,v] of entries)mine.set(k,{...v});
+  navigator.storage?.persist?.().catch(()=>{});
+}
+// Finds the spoken part, drops the quiet and the button taps around it, and evens out the loudness.
+function tidy(buf){
+  const r=buf.sampleRate,x=new Float32Array(buf.length);
+  for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<x.length;i++)x[i]+=d[i]/buf.numberOfChannels}
+  const h=r/100|0,e=[];for(let i=0;i+h<=x.length;i+=h){let q=0;for(let j=i;j<i+h;j++)q+=x[j]*x[j];e.push(Math.sqrt(q/h))}
+  const top=Math.max(0,...e);if(top<.008)return null;
+  const runs=[];e.forEach((v,i)=>{if(v<top*.018)return;const l=runs.at(-1);if(l&&i-l.b<35){l.b=i;l.q+=v*v}else runs.push({a:i,b:i,q:v*v})});
+  const s=runs.filter(l=>l.b-l.a>=8).sort((a,b)=>b.q-a.q)[0];if(!s)return null;
+  const y=x.slice(Math.max(0,s.a-4)*h,(s.b+12)*h);
+  let pk=0,q=0;for(const v of y){pk=Math.max(pk,Math.abs(v));q+=v*v}
+  const g=Math.min(.95/pk,.16/Math.sqrt(q/y.length)),f=Math.min(r*.01|0,y.length>>1),pcm=new Int16Array(y.length);
+  for(let i=0;i<y.length;i++)pcm[i]=y[i]*g*Math.min(1,i/f,(y.length-1-i)/f)*32767;
+  return {rate:r,pcm};
+}
+let mic=null,rec=null;
+function rows(){
+  $('list').innerHTML=SAY.map(([k,t,h])=>{const on=rec?.key===k,has=mine.has(k);return `<li data-k="${k}"><span>${t}${h?`<small>${h}</small>`:''}</span><button class="rec${on?' on':''}" ${rec&&!on?'disabled':''}>${on?'Stop':'Record'}</button><button class="play" aria-label="Play ${t}" ${rec?'disabled':''}>Play</button><button class="undo" aria-label="Remove your recording of ${t}" ${rec||!has?'disabled':''}>Undo</button></li>`}).join('');
+}
+async function record(k){
+  if(rec){rec.stop?.();return}
+  hush();note('');const me=rec={key:k};rows();
+  try{
+    session('play-and-record');
+    if(!mic?.active)mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,autoGainControl:false}});
+    if(rec!==me||!$('voice').open){rec=null;closeMic();return}
+    const m=new MediaRecorder(mic),bits=[];
+    m.ondataavailable=e=>bits.push(e.data);
+    const over=new Promise((ok,no)=>{m.onstop=ok;m.onerror=()=>no(m.error)});
+    me.stop=()=>{if(m.state!=='inactive')m.stop()};
+    m.start();note('Recording. Say it big!');
+    const t=setTimeout(me.stop,6000);await over;clearTimeout(t);
+    if(me.drop)return;
+    audio().resume();
+    const raw=await new Blob(bits,{type:m.mimeType}).arrayBuffer();
+    const v=tidy(await new Promise((y,x)=>audio().decodeAudioData(raw,y,x)));
+    if(!v)note('I didn’t hear anything. Try again a little closer.');
+    else{await keep([[k,v]]);note('Saved.');rec=null;rows();say(k)}
+  }catch(e){note(e?.name==='NotAllowedError'?'The microphone is off for this app. Allow it in the iPad’s Settings, then try again.':'That didn’t record. Please try again.')}
+  finally{if(rec===me)rec=null;if($('voice').open)rows()}
+}
+function closeMic(){mic?.getTracks().forEach(t=>t.stop());mic=null;session('playback')}
+function grownups(){
+  run++;busy=true;clearTimeout(idle);hush();$('tip').hidden=true;$('train').getAnimations({subtree:true}).forEach(a=>a.cancel());
+  note('');rows();$('voice').showModal();$('voice').scrollTop=0;
+}
+$('voice').onclose=()=>{if(rec){rec.drop=true;rec.stop?.();rec=null}closeMic();hush();arrive()};
+$('vdone').onclick=()=>$('voice').close();
+$('vname').onclick=()=>{$('voice').close();rename()};
+$('list').onclick=async e=>{
+  const b=e.target.closest('button'),k=b?.closest('li').dataset.k;if(!k)return;
+  if(b.classList.contains('rec'))return record(k);
+  audio()?.resume();
+  if(b.classList.contains('play')){if(!sound)note('Sound is off. Turn it on from the game.');return void say(k)}
+  if(!confirm('Remove your recording and go back to the voice that came with the game?'))return;
+  try{await change(st=>st.delete(k));mine.delete(k);note('Removed.')}catch(x){note('That didn’t work. Please try again.')}
+  rows();
+};
+// A copy is one small file: 16-bit sound in base64, per clip.
+const pack=u=>{const b=new Uint8Array(u.buffer,u.byteOffset,u.byteLength);let t='';for(let i=0;i<b.length;i+=32768)t+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(t)};
+const unpack=t=>new Int16Array(Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer);
+$('vsave').onclick=async()=>{
+  if(!mine.size)return note('Nothing recorded yet.');
+  const f=new File([JSON.stringify({app:'letter-train-voice',clips:Object.fromEntries([...mine].map(([k,v])=>[k,{rate:v.rate,pcm:pack(v.pcm)}]))})],'letter-train-voice.json',{type:'application/json'});
+  if(navigator.canShare?.({files:[f]}))try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+};
+$('vopen').onclick=()=>{$('vfile').value='';$('vfile').click()};
+$('vfile').onchange=async()=>{
+  const f=$('vfile').files[0];if(!f)return;
+  let got;
+  try{const j=JSON.parse(await f.text());if(j.app!=='letter-train-voice')throw 0;
+    got=SAY.filter(([k])=>j.clips[k]).map(([k])=>{const v={rate:+j.clips[k].rate,pcm:unpack(j.clips[k].pcm)};if(!(v.rate>=8000&&v.rate<=96000&&v.pcm.length))throw 0;return[k,v]});if(!got.length)throw 0;
+  }catch(e){return note('That isn’t a Letter train voice file.')}
+  const over=got.filter(([k])=>mine.has(k)).length;
+  if(over&&!confirm(`Replace ${over} recording${over>1?'s':''} already on this iPad?`))return;
+  try{await keep(got);note(`Added ${got.length} recordings.`)}catch(e){note('There wasn’t room to save those.')}
+  rows();
+};
+// Press and hold, so small hands don't wander in.
+{let t=0;const g=$('grown'),off=()=>{clearTimeout(t);g.classList.remove('held')};
+  g.onpointerdown=()=>{off();g.classList.add('held');$('tip').hidden=false;setTimeout(()=>{$('tip').hidden=true},2500);t=setTimeout(()=>{off();grownups()},1200)};
+  g.onpointerup=g.onpointerleave=g.onpointercancel=off;g.onclick=e=>{if(e.detail===0)grownups()}}
+
 // ---- Buttons ----
 function setMode(m){
   if(going)audio()?.resume();
   if(m==='name'&&!store.name)return rename();
   mode=m;for(const k of ['abc','num','name'])$('m-'+k).setAttribute('aria-pressed',k===m);
-  $('edit').hidden=m!=='name';arrive();
+  arrive();
 }
 function rename(){$('nm').value=(store.name||'').toUpperCase();$('ask').returnValue='';$('ask').showModal()}
 $('ask').onclose=()=>{
@@ -308,7 +440,6 @@ $('ask').onclose=()=>{
 // Return on the keyboard should save, not press the first button.
 $('nm').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('ask').close('ok')}};
 for(const k of ['abc','num','name'])$('m-'+k).onclick=()=>setMode(k);
-$('edit').onclick=rename;
 $('snd').onclick=()=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);if(!sound)hush();else if(going){audio()?.resume();if(!busy)ask()}if(!busy)slots()};
 // iPad pauses sound when the app is left; wake it on the next touch.
 addEventListener('pointerdown',()=>{if(going&&ac&&ac.state!=='running')ac.resume()},true);

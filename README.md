@@ -18,7 +18,7 @@ Games should be for non-readers: big targets, spoken words, no timers, nothing t
 
 ## Letter train voice
 
-The clips in `games/letter-train/voice` were made with the Kokoro voice model by `tools/letter-train-voice.py`. To use your own voice, record over any clip and keep its file name: `find-b.mp3` is "Can you find the letter B?", `thats-b.mp3` is "That's B", `yes-b.mp3` is "Yes, B!", and `sun.mp3` is "S, U, N. Sun!" with one letter each second
+The clips in `games/letter-train/voice` were made with the Kokoro voice model by `tools/letter-train-voice.py`. Press and hold the person button in the game to record your own voice over the finished words. Those recordings stay on the iPad and are never in this repo. "Save a copy" there moves them to another device.
 
 ## Run it
 

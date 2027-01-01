@@ -11,7 +11,7 @@ Still to try:
 - Big B on the train, little b on the cars
 - Crates to count, with numerals on the cars
 - Numbers up to 20
-- A parent's own voice in place of the made one
+- A parent's own voice for the letters and questions too, not just the finished words
 
 ## Rocket Countdown
 
