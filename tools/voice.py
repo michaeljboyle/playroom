@@ -54,9 +54,11 @@ for w in '''star house ice-cream crown sailboat fish heart moon tree cat duck ro
     thing = {'ufo': 'UFO', 'ice-cream': 'ice cream'}.get(w, w)
     STARS[w] = (f"You made {'the' if w == 'moon' else 'an' if w in ('ice-cream', 'octopus') else 'a'} {thing}!", 'lively')
 
+HOME = {'break': ('Time for a break! See you later!', 'lively'), 'quiet': ("It's quiet time now. See you later!", False)}
+
 models, game, only = Path(sys.argv[1]), sys.argv[2], sys.argv[3:]
-CLIPS = {'letter-train': CLIPS, 'rocket-countdown': ROCKET, 'star-shapes': STARS}[game]
-out = Path(__file__).resolve().parent.parent / 'games' / game / 'voice'
+CLIPS = {'letter-train': CLIPS, 'rocket-countdown': ROCKET, 'star-shapes': STARS, 'home': HOME}[game]
+out = Path(__file__).resolve().parent.parent / ('' if game == 'home' else f'games/{game}') / 'voice'
 out.mkdir(parents=True, exist_ok=True)
 tts = Kokoro(str(models / 'kokoro-v1.0.onnx'), str(models / 'voices-v1.0.bin'))
 

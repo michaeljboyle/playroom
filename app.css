@@ -4,3 +4,21 @@
 .home{flex:none;width:52px;height:52px;display:grid;place-items:center;color:inherit;border-radius:16px;-webkit-touch-callout:none}
 .home svg{width:36px;height:36px}
 .home:active{transform:scale(.9)}
+/* Playing time left, in every header (time.js): a rocket on its way to a sleepy moon */
+.flight{display:flex;align-items:center;gap:6px}
+.flight[hidden]{display:none}
+.flight .track{--ship:46px;position:relative;flex:1;height:100%;min-width:0}
+.flight .track::before{content:"";position:absolute;inset:calc(50% - 3px) 0 auto;height:6px;background:radial-gradient(circle,#a9a9c4 2.500px,transparent 3px) 0/12px 6px}
+.flight .ahead{position:absolute;right:0;top:calc(50% - 7px);height:14px;border-radius:7px;left:calc(var(--ship)/2 + (100% - var(--ship))*var(--gone));background:#2fa84a;transition:left 1s linear}
+.flight .ship{position:absolute;top:50%;left:calc((100% - var(--ship))*var(--gone));width:var(--ship);height:auto;transform:translateY(-50%);fill:none;stroke:none;transition:left 1s linear}
+.flight .goal{flex:none;width:36px;height:36px;fill:none;stroke:none}
+#time{flex:0 1 250px;min-width:120px;height:48px;padding:0 6px 0 8px;border:3px solid #22223a;border-radius:24px;background:#fff}
+#time.low .ahead{background:#ff8419}
+#time.low .goal{animation:time-low .8s ease-in-out infinite alternate}
+@keyframes time-low{to{transform:scale(1.2)}}
+@media(max-width:480px){header h1:has(+#time:not([hidden])){display:none}#time{flex-grow:1;min-width:70px;height:44px;gap:2px;padding:0 3px;border-width:2px}#time .track{--ship:28px}#time .goal{width:22px;height:22px}}
+@media(prefers-reduced-motion:reduce){#time .goal{animation:none!important}.flight .ahead,.flight .ship{transition:none}}
+/* Shown over a game when time is up */
+#over{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:#22223a;color:#fff;touch-action:none}
+#over svg{width:min(52vw,44vh);height:min(52vw,44vh);overflow:visible}
+#over p{margin:0;font-size:clamp(30px,6vw,60px);font-weight:700;text-align:center}

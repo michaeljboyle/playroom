@@ -8,6 +8,7 @@
 <link rel="manifest" href="../../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../../icons/180.png">
 <link rel="stylesheet" href="../../app.css">
+<script src="../../time.js"></script>
 <style>
 :root{--ink:#22223a}
 *{box-sizing:border-box;min-width:0}
@@ -25,7 +26,7 @@ header button:focus-visible{outline-color:var(--ink)}
 #range{display:flex;align-items:center;gap:4px}#range button{min-width:48px;padding:0;font-size:26px;line-height:1}#range button:disabled{opacity:.3}#top{min-width:76px;text-align:center;font-size:22px;white-space:nowrap}
 #snd{min-width:48px;width:48px;padding:9px}
 #snd[aria-pressed=false] .on,#snd[aria-pressed=true] .off{display:none}
-@media(max-width:480px){h1{display:none}header{justify-content:space-between;gap:6px;padding-inline:8px}}
+@media(max-width:480px){h1{display:none}header{justify-content:space-between;gap:6px;padding-inline:8px}#range{flex:none}}
 
 /* Places he has landed */
 #shelf{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;width:min(100%,720px);margin:0 auto;padding:8px 12px 4px}

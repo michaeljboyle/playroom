@@ -8,6 +8,7 @@
 <link rel="manifest" href="../../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../../icons/180.png">
 <link rel="stylesheet" href="../../app.css">
+<script src="../../time.js"></script>
 <style>
 :root{--ink:#22223a}
 *{box-sizing:border-box;min-width:0}
@@ -28,7 +29,7 @@ header button[aria-pressed=true].mode{background:var(--ink);color:#fff}
 #tip{position:fixed;right:16px;top:calc(68px + env(safe-area-inset-top));z-index:4;margin:0;padding:8px 16px;border-radius:20px;background:var(--ink);color:#fff}
 #tip[hidden]{display:none}
 #snd[aria-pressed=false] .on,#snd[aria-pressed=true] .off{display:none}
-@media(max-width:480px){h1{display:none}header{justify-content:space-between;gap:6px;padding-inline:8px}header button{padding:0 9px;min-width:46px}header .home{width:40px}#snd,#grown{width:46px;min-width:46px}}
+@media(max-width:480px){h1{display:none}header{justify-content:space-between;gap:6px;padding-inline:8px}header button{padding:0 6px;min-width:40px;font-size:16px}header .home{width:40px}#snd,#grown{width:40px;min-width:40px;height:40px;padding:6px}}
 
 /* The line: the train stands on it, and its picture comes up behind */
 #line{position:relative;display:grid;align-items:end;overflow:hidden;background:linear-gradient(#bfe6ff 0 calc(100% - 46px),#5fbf5a calc(100% - 46px))}
@@ -91,6 +92,7 @@ dialog button[value=ok]{background:var(--ink);color:#fff}
 @keyframes no{20%,60%{transform:translateX(-7%)}40%,80%{transform:translateX(7%)}}
 @keyframes hint{to{transform:translateY(-8%) scale(1.05)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:480px){body header{gap:4px;padding-inline:6px}header button{flex:none;font-size:14px}}
 </style>
 </head>
 <body>
