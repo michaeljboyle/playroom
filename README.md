@@ -19,7 +19,11 @@ Games should be for non-readers: big targets, spoken words, no timers, nothing t
 
 ## Voices
 
-The clips in each game's `voice` folder were made with the Kokoro voice model by `tools/voice.py`. In Letter train, press and hold the person button to record your own voice over the finished words. Those recordings stay on the iPad and are never in this repo. "Save a copy" there moves them to another device.
+The clips in each game's `voice` folder were made with the Kokoro voice model by `tools/voice.py`. In Letter train, press and hold the person button to record your own letter sounds, words and phrases. Those recordings stay on the iPad and are never in this repo. "Save a copy" there moves them to another device.
+
+## Letter train
+
+The railway is drawn in 3D with [three.js](https://threejs.org) (MIT license), kept in the game's folder so it works offline. `things.js` lists the sounds and words and has a model for each word. `scene.js` has the train, the countryside, and the smoke and steam. Open the game with `#test` on the end of its address to reach `window.test`.
 
 ## Run it
 

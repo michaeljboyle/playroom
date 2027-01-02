@@ -6,36 +6,36 @@ Only needed to change the voice or add words; the clips are already in the repo.
   https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
   python3 tools/voice.py <folder with those two files> <game id> [clip ...]
 """
-import subprocess, sys, tempfile
+import re, subprocess, sys, tempfile
 from pathlib import Path
 import numpy as np, parselmouth, soundfile as sf
 from parselmouth.praat import call
 from kokoro_onnx import Kokoro
 
 VOICE, SPEED, BEAT = 'af_heart', .85, 1.0
-# Letter names are given as sounds, so "A" is never read as "uh".
-LETTERS = dict(a='ˈA', b='bˈi', c='sˈi', d='dˈi', e='ˈi', f='ˈɛf', g='ʤˈi', h='ˈAʧ', i='ˈI', j='ʤˈA',
-  k='kˈA', l='ˈɛl', m='ˈɛm', n='ˈɛn', o='ˈO', p='pˈi', q='kjˈu', r='ˈɑɹ', s='ˈɛs', t='tˈi', u='jˈu',
-  v='vˈi', w='dˈʌbᵊlju', x='ˈɛks', y='wˈI', z='zˈi')
 NUMBERS = '''one two three four five six seven eight nine ten eleven twelve thirteen
   fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one twenty-two twenty-three
   twenty-four twenty-five twenty-six twenty-seven twenty-eight twenty-nine thirty'''.split()
-WORDS = 'sun jet moon star bus van sky dog flag taxi train plane rocket wheel zoo queen'.split()
-COUNTS = [(1, 3), (1, 5), (4, 6), (5, 8), (6, 10), (1, 10)]
-PHRASES = {'aboard': 'All aboard the train!', 'your-name': "That's your name!"}
-# Whole phrases, never a letter on its own: the model adds a stray sound to a lone vowel.
-CLIPS = {k: (v, False) for k, v in PHRASES.items()}
-for k, v in LETTERS.items():
-    CLIPS |= {f'find-{k}': (f'kæn ju fˈInd ðə lˈɛTəɹ {v}?', True), f'thats-{k}': (f'ðˈæts {v}.', True), f'name-{k}': ([k], 'paced')}
+CLIPS = {'which': ('Which letter says...', 'lively'), 'starts': ('What starts with...', 'lively'), 'aboard': ('All aboard the train!', False)}
+# Letter train's sounds and words are listed in the game itself.
+TRAIN = re.findall(r"^  \['(\w)', '\w+', '([^']+)'", (Path(__file__).resolve().parent.parent / 'games/letter-train/things.js').read_text(), re.M)
+WORDS = [w for _, words in TRAIN for w in words.split()]
+GENTLE = 'ant bus igloo iguana jam nut ostrich sock tent yoyo'.split()
+# Stand-in letter sounds, cut out of a word. Hold: the first sound, drawn out. Puff: only up to where the voice
+# starts. Tap: that and a sliver of voice. Open: a vowel. A person's own recording is better than any of these.
+SOUNDS = dict(s=('hold', 'sssˈʌn'), m=('hold', 'mmmˈʌn'), n=('hold', 'nnnˈʌn'), r=('hold', 'ɹɹɹˈʌn'), f=('hold', 'fffˈʌn'), l=('hold', 'lllˈʌk'),
+  v=('hold', 'vvvˈæn'), z=('hold', 'zzzˈu'), t=('puff', 'tˈɑp'), p=('puff', 'pˈɑp'), c=('puff', 'kˈɑp'), h=('puff', 'hˈɑt'),
+  b=('tap', 'bˈʌd'), d=('tap', 'dˈʌk'), g=('tap', 'ɡˈʌm'), j=('tap', 'ʤˈʌmp'), w=('tap', 'wˈʌn'), y=('tap', 'jˈʌk'),
+  a=('open', 'ˈæt'), i=('open', 'ˈɪt'), o=('open', 'ˈɑt'), e=('open', 'ˈɛt'), u=('open', 'ˈʌt'))
+for x, _ in TRAIN: CLIPS[f'sound-{x}'] = (x, 'sound')
 ROCKET, STARS = {}, {}
 for i, w in enumerate(NUMBERS, 1):
     said = {f'find-{i}': (f'Can you find the number {w}?', False), f'thats-{i}': (f"That's {w}.", False),
       f'name-{i}': ([w], 'paced')}
     STARS |= said
     if i <= 20: ROCKET |= said
-    if i <= 10: CLIPS |= said
-for a, b in COUNTS: CLIPS[f'count-{a}-{b}'] = (NUMBERS[a - 1:b], 'paced')
-for w in WORDS: CLIPS[w] = ([*w, w], 'paced')  # "S ... U ... N ... Sun!"
+for w in WORDS: CLIPS[w] = ([w], 'paced')
+for w in ('nest', 'net', 'olive'): CLIPS[w] = (w.capitalize() + '!', 'lively')  # clearer said whole
 
 PLACES = 'moon mercury venus mars jupiter saturn uranus neptune'.split()
 ROCKET |= {'launch': ('Press the button to launch!', 'lively'), 'blast-off': ('Blast off!', 'lively'),
@@ -74,13 +74,13 @@ cache = {}
 def part(x):
     """One letter or word, cut from "Yes. X." at the pause, which keeps lone vowels clean."""
     if x not in cache:
-        a, rate = speak('jˈɛs. ' + (LETTERS.get(x) or tts.tokenizer.phonemize(x, 'en-us')) + '.', True, .8)
+        a, rate = speak('jˈɛs. ' + tts.tokenizer.phonemize({'yoyo': 'yo-yo'}.get(x, x), 'en-us') + '.', True, .8)
         step = rate // 200
         level = np.array([np.abs(a[i:i + step]).max() for i in range(0, len(a) - step, step)]) / np.abs(a).max()
         edges = np.flatnonzero(np.diff(np.r_[0, level < .03, 0]))
-        gaps = sorted(((j - i) * 5, j * step) for i, j in zip(edges[::2], edges[1::2]) if i > 20 and j < len(level) - 20)
-        assert gaps and gaps[-1][0] >= 60 and (len(gaps) == 1 or gaps[-1][0] > 1.3 * gaps[-2][0]), (x, 'no clear pause', gaps)
-        cut = trim(a[gaps[-1][1] - int(.03 * rate):], rate)
+        gaps = [j * step for i, j in zip(edges[::2], edges[1::2]) if i > 20 and j < len(level) - 20 and j - i >= 12]
+        assert gaps, (x, 'no clear pause')  # the first pause is the one after "Yes"; later ones are inside the word
+        cut = trim(a[gaps[0] - int(.03 * rate):], rate)
         fade = int(.01 * rate)
         cut[:fade] *= np.linspace(0, 1, fade)
         cache[x] = cut / np.abs(cut).max(), rate
@@ -115,18 +115,55 @@ def lively(text):
     return bend(a, rate, lambda at, old, mid: np.clip(1.3 * mid * (old / mid) ** 1.7, 150, 430), 1.05), rate
 
 def paced(parts):
-    """One part every BEAT seconds. The game hops a train car on each beat, so keep BEAT the same there."""
+    """One part every BEAT seconds. Words for Letter train get a cheer."""
     said, beat = [part(x)[0] for x in parts], int(BEAT * part(parts[0])[1])
-    if parts[-1] in WORDS: said[-1] = cheer(said[-1], part(parts[-1])[1])
+    if parts[-1] in WORDS:  # the big cheer blurs some vowels, so those words get a smaller one
+        rate = part(parts[-1])[1]
+        said[-1] = bend(said[-1], rate, lambda at, old, mid: np.clip(1.15 * mid * (old / mid) ** 1.3, 150, 380), 1.15) if parts[-1] in GENTLE else cheer(said[-1], rate)
     out = np.zeros(beat * (len(said) - 1) + len(said[-1]))
     for k, x in enumerate(said):
         assert len(x) < beat or k == len(said) - 1, (parts[k], 'longer than a beat')
         out[beat * k:beat * k + len(x)] = x
     return out, beat / BEAT
 
+def sound_of(x):
+    """A letter's sound on its own."""
+    kind, word = SOUNDS[x]
+    a, rate = speak(word + '.', True, .8)
+    a = a / np.abs(a).max()
+    wave = parselmouth.Sound(a.astype(float), rate)
+    f = wave.to_pitch(time_step=.005, pitch_floor=100, pitch_ceiling=450)
+    voiced = f.xs()[f.selected_array['frequency'] > 0]
+    start = voiced[0]
+    if kind == 'hold' or kind == 'open':
+        m = wave.to_mfcc(number_of_coefficients=12, window_length=.02, time_step=.005)
+        v, at = m.to_array().T, m.xs()
+        v = np.where(np.isfinite(v), v, 0)
+    if kind == 'hold':  # the best place to split the start of the word into two steady halves
+        n = np.searchsorted(at, min(at[-1], .6))
+        cost = [v[:i].var(0).sum() * i + v[i:n].var(0).sum() * (n - i) for i in range(28, n - 8)]
+        end = at[28 + int(np.argmin(cost))]
+        a, long = a[int(.25 * end * rate):int((end - .03) * rate)], .8
+    elif kind == 'open':
+        lo, hi = voiced[0], voiced[-1]
+        a, long = a[int((lo + .12 * (hi - lo)) * rate):int((lo + .72 * (hi - lo)) * rate)], .38
+    elif kind == 'puff': a, long = a[:int(max(.03, start - .008) * rate)], None
+    else: a, long = a[:int((start + (.13 if x in 'wy' else .075)) * rate)], None
+    if x == 'h': long = .28
+    if long and x in 'sfh':  # hiss: lay overlapping pieces end to end
+        size, out = len(a), np.zeros(int(long * rate) + len(a))
+        win = np.sin(np.pi * (np.arange(size) + .5) / size) ** 2
+        for i in range(0, int(long * rate), size // 2): out[i:i + size] += win * a
+        a = out[:int(long * rate)]
+    elif long: a = bend(a, rate, lambda at, old, mid: mid * (1.06 - .12 * at), min(3, long * rate / len(a)))
+    into, out = int((.004 if kind in ('puff', 'tap') else .03) * rate), int(min({'puff': .015, 'tap': .06}.get(kind, .12) * rate, len(a) / 2))
+    a = a.copy(); a[:into] *= np.linspace(0, 1, into); a[-out:] *= np.linspace(1, 0, out) ** 1.5
+    print(f'  {x} {kind} voice from {start:.3f}', end=f', split {end:.3f}\n' if kind == 'hold' else '\n')
+    return np.r_[np.zeros(int(.02 * rate)), a, np.zeros(int(.05 * rate))], rate
+
 for name, (text, sounds) in CLIPS.items():
     if only and name not in only: continue
-    a, rate = paced(text) if sounds == 'paced' else lively(text) if sounds == 'lively' else speak(text, sounds)
+    a, rate = sound_of(text) if sounds == 'sound' else paced(text) if sounds == 'paced' else lively(text) if sounds == 'lively' else speak(text, sounds)
     a = a / np.abs(a).max() * .9
     with tempfile.NamedTemporaryFile(suffix='.wav') as f:
         sf.write(f.name, a, int(rate))
