@@ -13,16 +13,14 @@
 :root{--ink:#22223a}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;color-scheme:light;background:#bfe6ff;color:var(--ink);font:700 18px/1.25 Andika,"Comic Sans MS",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;color-scheme:light;background:#8fd36f;color:var(--ink);font:700 18px/1.25 Andika,"Comic Sans MS",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:4px solid var(--ink);outline-offset:3px;border-radius:16px}
 svg{display:block;width:100%;height:100%;overflow:visible}
-svg text{font-family:Andika,"Comic Sans MS",system-ui,sans-serif;font-weight:700;text-anchor:middle}
-main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
 header{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#fff}
 h1{font-size:clamp(18px,3.6vw,28px);line-height:1.05;margin:0;flex:1}
 header button{min-width:56px;height:48px;border-radius:24px;padding:0 14px;border:3px solid var(--ink);background:#fff}
-header button[aria-pressed=true].mode{background:var(--ink);color:#fff}
 #snd,#grown{min-width:48px;width:48px;padding:9px}
 #grown{touch-action:none;background:linear-gradient(#ffd21a,#ffd21a) bottom/100% 0 no-repeat #fff}
 #grown.held{background-size:100% 100%;transition:background-size 1.2s linear}
@@ -31,43 +29,17 @@ header button[aria-pressed=true].mode{background:var(--ink);color:#fff}
 #snd[aria-pressed=false] .on,#snd[aria-pressed=true] .off{display:none}
 @media(max-width:480px){h1{display:none}header{justify-content:space-between;gap:6px;padding-inline:8px}header button{padding:0 6px;min-width:40px;font-size:16px}header .home{width:40px}#snd,#grown{width:40px;min-width:40px;height:40px;padding:6px}}
 
-/* The line: the train stands on it, and its picture comes up behind */
-#line{position:relative;display:grid;align-items:end;overflow:hidden;background:linear-gradient(#bfe6ff 0 calc(100% - 46px),#5fbf5a calc(100% - 46px))}
-#rail{position:absolute;left:0;right:0;bottom:22px;height:15px;border-top:6px solid var(--ink);background:repeating-linear-gradient(90deg,#8a5a3a 0 16px,transparent 16px 38px)}
-/* Picture and word get fixed areas of their own. Sizing the picture by percentage in a grid row let it cover the word in Safari. */
-#pic{--w:clamp(26px,5.5vw,52px);position:absolute;inset:8px 0 calc(var(--u) + 42px)}
-#pic svg{position:absolute;left:0;top:0;width:100%;height:calc(100% - var(--w)*1.35 - 6px);overflow:hidden;animation:rise .7s cubic-bezier(.3,1.5,.6,1) both}
-#pic.num svg{height:100%}
-#pic.done svg{animation:cheer .7s ease-in-out}
-#pic span{position:absolute;left:0;right:0;bottom:0;height:calc(var(--w)*1.35);text-align:center;font-size:var(--w);line-height:1.35;letter-spacing:.08em;white-space:nowrap}
-#train{position:relative;margin:0 auto 35px;display:flex;align-items:flex-end;transition:transform 1.5s cubic-bezier(.2,.7,.3,1)}
-#train.in{transform:translateX(100vw);transition:none}
-#train.out{transform:translateX(-110vw);transition:transform 2.4s cubic-bezier(.6,0,.9,.6)}
-#engine{width:calc(var(--u)*1.3);height:var(--u);flex:none}
-#engine.hop,.slot.hop{animation:hop .4s ease-out}
-.slot{width:var(--u);height:var(--u);flex:none}
-.slot .empty{opacity:.55}
-.slot.now .empty{opacity:1;animation:glow .8s ease-in-out infinite alternate}
-.puff{animation:puff 1.4s ease-out both;transform-box:fill-box;transform-origin:center}
-
-/* The yard: loose cars to choose from */
-#yard{background:var(--ink);height:clamp(150px,34vh,290px);padding:10px max(12px,calc(50% - 400px)) calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));place-items:center;gap:8px;position:relative;z-index:2}
-#yard button{height:min(100%,calc((100vw - 48px)/3));aspect-ratio:1;max-height:100%;touch-action:none}
-#yard button:focus-visible{outline-color:#fff}
-#yard .car svg{animation:rise .35s both;pointer-events:none}
-#yard .no{animation:no .5s}
-#yard .hint{animation:hint .45s ease-in-out 6 alternate}
-#yard #go{grid-column:1/-1;animation:hint .7s ease-in-out infinite alternate}
-
+/* The railway, drawn by scene.js. Clear buttons lie over the things on it, to tap, drag or reach by keyboard. */
+#stage{position:relative;overflow:hidden}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#stage .pick,#again{position:absolute;transform:translate(-50%,-50%);touch-action:none;border-radius:24px}
+#go{position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));width:clamp(120px,24vmin,190px);aspect-ratio:1;margin-left:calc(clamp(120px,24vmin,190px)/-2);animation:hint .7s ease-in-out infinite alternate;filter:drop-shadow(0 8px 10px #22223a55)}
+#lost{position:absolute;inset:0;margin:auto;height:3em;text-align:center}
 dialog{border:4px solid var(--ink);border-radius:28px;padding:24px;width:min(92vw,420px);color:var(--ink);background:#fff}
 dialog::backdrop{background:#22223acc}
-dialog form{display:grid;gap:14px}
-dialog label{font-size:24px}
-dialog input{font:inherit;font-size:28px;width:100%;padding:8px 14px;border:3px solid var(--ink);border-radius:16px;-webkit-user-select:text;user-select:text;text-transform:uppercase}
 dialog p{margin:0;font-weight:400}
 dialog div{display:flex;gap:10px;justify-content:flex-end}
 dialog button{min-height:48px;border-radius:24px;padding:0 20px;border:3px solid var(--ink)}
-dialog button[value=ok]{background:var(--ink);color:#fff}
 #voice{width:min(96vw,640px);max-height:calc(100dvh - 24px);padding:0;overflow:auto;-webkit-overflow-scrolling:touch}
 #voice header{flex-wrap:wrap;position:sticky;top:0;z-index:1;justify-content:space-between;padding:16px 20px;border-bottom:3px solid var(--ink)}
 #voice h2{margin:0;font-size:26px}
@@ -84,12 +56,8 @@ dialog button[value=ok]{background:var(--ink);color:#fff}
 #voice .rec{min-width:104px}
 #voice .rec.on{background:#c81e18;color:#fff}
 @media(max-width:480px){#voice li{flex-wrap:wrap}#voice li span{flex:1 0 100%}#voice li button{flex:1;padding:0 12px}#voice .rec{min-width:88px}#voice section{padding-inline:12px}}
-@keyframes rise{from{transform:scale(0)}}
-@keyframes cheer{30%{transform:scale(.9)}65%{transform:scale(1.08) rotate(3deg)}}
-@keyframes hop{50%{transform:translateY(-22%)}}
-@keyframes glow{from{transform:scale(.96)}to{transform:scale(1.04)}}
-@keyframes puff{from{opacity:1;transform:scale(.3)}to{opacity:0;transform:translate(30px,-50px) scale(1.5)}}
-@keyframes no{20%,60%{transform:translateX(-7%)}40%,80%{transform:translateX(7%)}}
+#voice li.part{padding-top:22px;font-size:22px;border:0}
+#voice .pair button[aria-pressed=true]{background:var(--ink);color:#fff}
 @keyframes hint{to{transform:translateY(-8%) scale(1.05)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:480px){body header{gap:4px;padding-inline:6px}header button{flex:none;font-size:14px}}
@@ -100,82 +68,38 @@ dialog button[value=ok]{background:var(--ink);color:#fff}
 <header>
 <a class="home" href="../../" aria-label="Home" draggable="false"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11.500L12 4l9 7.500H18.500V20h-4.500v-5.500h-4V20H5.500v-8.500z"/></svg></a>
 <h1>Letter train</h1>
-<button class="mode" id="m-abc" aria-label="Letters">ABC</button>
-<button class="mode" id="m-num" aria-label="Numbers">123</button>
-<button class="mode" id="m-name">Name</button>
 <button id="snd" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="on" d="M17 8.500q3 3.500 0 7M20 5.500q5 6.500 0 13"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
 <button id="grown" aria-label="Grown-ups: press and hold"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7" r="4.500"/><path d="M3.500 21a8.500 7.500 0 0 1 17 0z"/></svg></button>
 </header>
 <p id="tip" role="status" hidden>Grown-ups: press and hold</p>
-<section id="line"><div id="pic" aria-live="polite"></div><div id="rail"></div><div id="train"></div></section>
-<section id="yard"></section>
+<section id="stage"><canvas id="view" role="img" aria-label="A toy train at a station"></canvas><button id="again" aria-label="Say it again"></button><div id="picks"></div></section>
 </main>
-<dialog id="ask"><form method="dialog">
-<label for="nm">Whose name goes on the train?</label>
-<input id="nm" maxlength="10" autocomplete="off" autocorrect="off" spellcheck="false">
-<p>It stays on this iPad.</p>
-<div><button value="no" formnovalidate>Cancel</button><button value="ok">Save</button></div>
-</form></dialog>
 <dialog id="voice" aria-labelledby="vh"><header><h2 id="vh">Grown-ups</h2><button id="vdone">Done</button><p id="note" role="status"></p><div id="meter" aria-hidden="true"><i id="level"></i></div></header>
 <section>
-<p>Record your own voice. Tap Record, say it, then tap Stop. The green bar moves when the iPad hears you. Anything you skip keeps the voice that came with the game.</p>
+<p>Your voice matters most for the letter sounds: the computer’s are only a stand-in. Tap Record, make the sound, then tap Stop. Say the sound, not the letter’s name, and keep it clean: “t”, not “tuh”.</p>
+<div class="tools pair"><button id="big">A B C</button><button id="small">a b c</button></div>
 <ul id="list"></ul>
 <p>Recordings stay on this iPad. Save a copy in case they get cleared.</p>
-<div class="tools"><button id="vsave">Save a copy</button><button id="vopen">Open a copy</button><button id="vname">Change the name</button></div>
+<div class="tools"><button id="vsave">Save a copy</button><button id="vopen">Open a copy</button></div>
 <input id="vfile" type="file" accept=".json,application/json" hidden>
 </section></dialog>
 
-<script>
-{
+<script type="module">
+import {SOUNDS,ALIKE} from './things.js';
+import {railway,thing,letterCar} from './scene.js';
 const $=i=>document.getElementById(i), still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const pick=a=>a[Math.random()*a.length|0], wait=ms=>new Promise(r=>setTimeout(r,ms));
 const shuffle=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const restart=(el,c)=>{el.classList.remove(c);void el.getBoundingClientRect();el.classList.add(c)};
-
-// ---- Pictures ----
-const L='stroke="#22223a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
-const eyes=(a,b,y,r=4)=>`<circle cx="${a}" cy="${y}" r="${r}" fill="#22223a"/><circle cx="${b}" cy="${y}" r="${r}" fill="#22223a"/>`;
-const smile=(x,y,w=9)=>`<path fill="none" ${L} d="M${x-w} ${y}Q${x} ${y+w} ${x+w} ${y}"/>`;
-const spikes=(n,R,r,cx=50,cy=50)=>Array.from({length:n*2},(_,i)=>{const a=i*Math.PI/n,q=i%2?r:R;return (cx+q*Math.sin(a)).toFixed(1)+','+(cy-q*Math.cos(a)).toFixed(1)}).join(' ');
-const wheel=(x,y,r=9)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#55556e" ${L}/><circle cx="${x}" cy="${y}" r="${r/3}" fill="#fff"/>`;
-const starPic=`<polygon fill="#ffd21a" ${L} points="${spikes(5,46,23,50,52)}"/>${eyes(41,59,48)}${smile(50,56)}`;
-const engine=`<g id="smoke"></g><path fill="#ffd21a" ${L} d="M22 44V22H16V12H42V22H36V44Z"/><rect x="10" y="40" width="76" height="36" rx="16" fill="#2fa84a" ${L}/><path fill="#2fa84a" ${L} d="M78 76V16H124V76Z"/><path fill="#e5261f" ${L} d="M70 16Q100 2 130 16Z"/><rect x="88" y="26" width="26" height="22" rx="4" fill="#dff3ff" ${L}/><path fill="#e5261f" ${L} d="M2 88L14 70H126V80H30L24 88Z"/>${eyes(24,42,53,4.5)}${smile(33,61,7)}${wheel(42,85,11)}${wheel(70,85,11)}${wheel(108,82,14)}`;
-const PIC={
- sun:`<polygon fill="#ffd21a" ${L} points="${spikes(12,46,33)}"/><circle fill="#ffd21a" ${L} cx="50" cy="50" r="27"/>${eyes(41,59,46)}${smile(50,55)}`,
- jet:`<path fill="#e5261f" ${L} d="M78 44L92 14H80L60 44Z"/><path fill="#fff" ${L} d="M4 56Q16 38 44 38H92Q96 50 88 62H30Q10 62 4 56Z"/><path fill="#1f62e0" ${L} d="M40 54H64L84 84H70Z"/><path fill="#8fd0ff" ${L} d="M18 46Q26 38 38 38V46Z"/><path fill="#ff8419" ${L} d="M92 42L99 50L90 58Z"/>`,
- moon:`<path fill="#ffe98a" ${L} d="M62 6A46 46 0 1 0 92 70A38 38 0 0 1 62 6Z"/><circle cx="36" cy="74" r="6" fill="#e5c95a"/><circle cx="58" cy="84" r="4" fill="#e5c95a"/>${eyes(27,43,46)}${smile(35,55,7)}`,
- star:starPic,
- bus:`<path fill="#ffd21a" ${L} d="M6 76V34Q6 22 18 22H84Q94 22 94 34V76Z"/>${[14,39,64].map(x=>`<rect x="${x}" y="32" width="20" height="18" rx="3" fill="#dff3ff" ${L}/>`).join('')}<path ${L} d="M8 62H92"/>${wheel(28,78,11)}${wheel(72,78,11)}`,
- van:`<path fill="#ff8419" ${L} d="M4 76V58L24 50L36 26H90Q96 26 96 34V76Z"/><path fill="#dff3ff" ${L} d="M30 50L40 34H54V50Z"/><rect x="62" y="34" width="24" height="16" rx="3" fill="#dff3ff" ${L}/>${wheel(26,78,11)}${wheel(76,78,11)}`,
- sky:`<path fill="none" stroke-width="9" stroke="#e5261f" d="M10 82A40 40 0 0 1 90 82"/><path fill="none" stroke-width="9" stroke="#ffd21a" d="M19 82A31 31 0 0 1 81 82"/><path fill="none" stroke-width="9" stroke="#1f62e0" d="M28 82A22 22 0 0 1 72 82"/>${[2,62].map(x=>`<path fill="#fff" ${L} d="M${x+8} 92A9 9 0 0 1 ${x+8} 74A11 11 0 0 1 ${x+28} 72A10 10 0 0 1 ${x+28} 92Z"/>`).join('')}<circle cx="82" cy="20" r="13" fill="#ffd21a" ${L}/>`,
- dog:`<ellipse cx="50" cy="52" rx="32" ry="36" fill="#d99a5b" ${L}/><path fill="#7a4a2b" ${L} d="M26 22Q4 22 8 56Q20 62 24 44Z"/><path fill="#7a4a2b" ${L} d="M74 22Q96 22 92 56Q80 62 76 44Z"/><ellipse cx="50" cy="66" rx="18" ry="15" fill="#fff" ${L}/><ellipse cx="50" cy="58" rx="7" ry="5" fill="#22223a"/>${eyes(38,62,42)}${smile(50,67,8)}`,
- flag:`<path ${L} fill="none" stroke-width="6" d="M18 6V94"/><path fill="#e5261f" ${L} d="M20 12Q40 2 56 12T92 12V56Q72 66 56 56T20 56Z"/><polygon fill="#fff" points="${spikes(5,16,8,56,35)}"/>`,
- taxi:`<rect x="38" y="14" width="24" height="12" rx="3" fill="#fff" ${L}/><path fill="#ffd21a" ${L} d="M4 76V54L22 50L32 28H70L82 50L96 54V76Z"/><path fill="#dff3ff" ${L} d="M30 50L38 36H48V50ZM54 50V36H66L73 50Z"/>${[14,30,46,62,78].map((x,i)=>`<rect x="${x}" y="${i%2?60:55}" width="8" height="5" fill="#22223a"/>`).join('')}${wheel(26,78,11)}${wheel(74,78,11)}`,
- train:`<g transform="translate(0 12) scale(.77)">${engine.replace('<g id="smoke"></g>','')}</g>`,
- plane:`<path fill="#1f62e0" ${L} d="M76 46L90 20H98L94 50Z"/><path fill="#fff" ${L} d="M6 56Q8 40 28 40H92Q98 42 94 50Q84 68 60 68H24Q8 68 6 56Z"/><path fill="#1f62e0" ${L} d="M40 58H66L58 86H46Z"/><path fill="#8fd0ff" ${L} d="M14 48Q20 41 30 41V50H14Z"/>${[42,54,66].map(x=>`<circle cx="${x}" cy="49" r="4" fill="#8fd0ff" ${L} stroke-width="3"/>`).join('')}<path ${L} d="M5 38V74"/>`,
- rocket:`<path fill="#ff8419" ${L} d="M40 78Q36 90 50 98Q64 90 60 78Z"/><path fill="#1f62e0" ${L} d="M32 48L14 70V82L34 74ZM68 48L86 70V82L66 74Z"/><path fill="#fff" ${L} d="M50 2Q74 24 68 78H32Q26 24 50 2Z"/><path fill="#e5261f" ${L} d="M50 2Q63 14 67 32H33Q37 14 50 2Z"/><circle cx="50" cy="50" r="10" fill="#8fd0ff" ${L}/>`,
- wheel:`<circle cx="50" cy="50" r="44" fill="#55556e" ${L}/><circle cx="50" cy="50" r="31" fill="#fff" ${L}/><path ${L} d="M50 19V81M19 50H81M28 28L72 72M72 28L28 72"/><circle cx="50" cy="50" r="10" fill="#e5261f" ${L}/>`,
- zoo:`<polygon fill="#ff8419" ${L} points="${spikes(14,47,38)}"/><circle cx="50" cy="52" r="29" fill="#ffd28a" ${L}/>${eyes(40,60,46)}<path fill="#22223a" d="M44 55H56L50 62Z"/><path fill="none" ${L} d="M50 62Q44 72 37 66M50 62Q56 72 63 66"/>`,
- queen:`<path fill="#7a4a2b" ${L} d="M20 40H80L86 92H14Z"/><circle cx="50" cy="58" r="27" fill="#e0a77a" ${L}/><path fill="#ffd21a" ${L} d="M22 38L16 8L36 22L50 4L64 22L84 8L78 38Z"/><circle cx="50" cy="28" r="4" fill="#e5261f"/>${eyes(41,59,56)}${smile(50,66)}`
-};
-// Ordered so new letters arrive a few at a time. All 26 letters are in here.
-const WORDS=Object.keys(PIC).map(w=>({key:w,items:[...w]}));
-const COUNTS=[[1,3],[1,5],[4,6],[5,8],[6,10],[1,10]].map(([a,b])=>({key:`count-${a}-${b}`,items:Array.from({length:b-a+1},(_,i)=>String(a+i))}));
-const ABC=[...'abcdefghijklmnopqrstuvwxyz'], NUM=COUNTS[5].items;
-// Kept apart until he knows a letter well.
-const ALIKE=['ef','mnw','oqcgd','uvy','iljt','prbd','kxy','sz2','69','17','38'];
-const COLORS=['#e5261f','#1f62e0','#8038b8','#ff8419'];
-
-const label=(s,x,y,fill,size=s.length>1?42:54)=>`<text x="${x}" y="${y}" font-size="${size}" fill="${fill}">${s.toUpperCase()}</text>`;
-const car=(s,c)=>`<svg viewBox="0 0 100 100" aria-hidden="true"><path ${L} stroke-width="6" d="M0 76H100"/><rect x="5" y="10" width="90" height="68" rx="9" fill="${c}" ${L}/><rect x="15" y="17" width="70" height="54" rx="6" fill="#fff"/>${label(s,50,63,'#22223a')}${wheel(26,86,10)}${wheel(74,86,10)}</svg>`;
-const empty=(s,now)=>`<svg class="empty" viewBox="0 0 100 100" aria-hidden="true"><rect x="6" y="10" width="88" height="68" rx="9" fill="#ffffffb0" stroke="#22223a" stroke-width="4" stroke-dasharray="9 7"/>${s?label(s,50,63,'#6a6a86'):!now?'':`<path fill="none" stroke="#6a6a86" stroke-width="6" stroke-linecap="round" d="M62 30q9 14 0 28M73 24q14 20 0 40"/><path fill="#6a6a86" d="M22 36v16h11l17 13V23L33 36z"/>`}<circle cx="26" cy="86" r="10" fill="none" stroke="#22223a" stroke-width="3" stroke-dasharray="6 5"/><circle cx="74" cy="86" r="10" fill="none" stroke="#22223a" stroke-width="3" stroke-dasharray="6 5"/></svg>`;
+const SOUND=Object.fromEntries(SOUNDS.map(s=>[s.id,s])), OWNER=Object.fromEntries(SOUNDS.flatMap(s=>s.words.map(w=>[w,s.id])));
+let rail;try{rail=railway($('view'),still)}catch(e){$('stage').insertAdjacentHTML('beforeend','<p id="lost">This device can’t draw the train.</p>');throw e}
 
 // ---- What he knows, kept on the iPad: 0 new ... 3 knows it well ----
 let store={};try{store=JSON.parse(localStorage.getItem('letter-train'))||{}}catch(e){}
-store.know=store.know||{};
+store.sounds=store.sounds||{};
 const save=()=>{try{localStorage.setItem('letter-train',JSON.stringify(store))}catch(e){}};
-const know=s=>store.know[s]||0;
-const learn=(s,d)=>{store.know[s]=Math.max(0,Math.min(3,know(s)+d));save()};
+const know=s=>store.sounds[s]||0;
+const learn=(s,d)=>{store.sounds[s]=Math.max(0,Math.min(3,know(s)+d));save()};
+const shown=s=>store.small?s:s.toUpperCase();
 
 // ---- Sound ----
 let sound=true,ac=null,talk=0,voice=[];
@@ -189,7 +113,8 @@ function ownBuffer(n){
 }
 function audio(){if(!ac)try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}return ac}
 function clip(n){
-  if(!clips.has(n))clips.set(n,fetch(`voice/${n}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((y,x)=>audio().decodeAudioData(b,y,x))).catch(()=>{clips.delete(n);return null}));
+  if(!audio())return Promise.resolve(null);
+  if(!clips.has(n))clips.set(n,fetch(`voice/${n}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((y,x)=>ac.decodeAudioData(b,y,x))).catch(()=>{clips.delete(n);return null}));
   return clips.get(n);
 }
 function hush(){talk++;for(const v of voice)try{v.stop()}catch(e){}voice=[]}
@@ -197,14 +122,10 @@ function hush(){talk++;for(const v of voice)try{v.stop()}catch(e){}voice=[]}
 async function say(...names){
   hush();const me=talk;
   for(const n of names){
-    if(!sound||!ac){await wait(500)}
+    if(!sound||!ac)await wait(450);
     else{
-      const b=await clip(n),own=ownBuffer(n);if(me!==talk)return false;
-      // A recorded word takes the place of the last beat, after the spelling.
-      const beats=own&&PIC[n]?n.length*BEAT/1000:0,parts=own?[...(beats&&b?[[b,beats]]:[]),[own,own.duration]]:b?[[b,b.duration]]:[];
-      let t=ac.currentTime,total=0;voice=[];
-      for(const [x,len] of parts){const s=ac.createBufferSource();s.buffer=x;s.connect(ac.destination);s.start(t+total,0,len);voice.push(s);total+=len}
-      if(parts.length)await wait(total*1000+120);
+      const b=ownBuffer(n)||await clip(n);if(me!==talk)return false;
+      if(b){const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start();voice=[s];await wait(b.duration*1000+(n.startsWith('sound-')?260:160))}
     }
     if(me!==talk)return false;
   }
@@ -214,134 +135,163 @@ function tone(f,at=0,len=.25,type='triangle',vol=.1){
   if(!sound||!ac)return;
   const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len);
 }
-const clunk=()=>{tone(150,0,.12,'square',.08);tone(95,.07,.18,'square',.08)};
-const whistle=()=>{for(const [t,l] of [[0,.3],[.35,.8]])for(const f of [587,740,880])tone(f,t,l,'triangle',.06)};
-const chug=()=>{for(let i=0;i<9;i++)tone(i%2?80:100,i*(.3-i*.015),.1,'sawtooth',.06)};
+// Breathy steam: filtered noise
+let hissing=null;
+function hiss(at,len,freq,vol){
+  if(!sound||!ac)return;
+  if(!hissing){hissing=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=hissing.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime+at;s.buffer=hissing;s.loop=true;f.type='bandpass';f.frequency.value=freq;f.Q.value=.7;
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0006,t+len);s.connect(f).connect(g).connect(ac.destination);s.start(t,Math.random()*.5);s.stop(t+len);
+}
+const clunk=()=>{tone(150,0,.12,'square',.07);tone(95,.07,.18,'square',.07)};
+const whistle=()=>{rail.whistle(1.15);hiss(0,1.1,2600,.05);for(const [t,l] of [[0,.3],[.35,.8]])for(const f of [587,740,880])tone(f,t,l,'triangle',.05)};
+const plop=i=>{tone(330+i*70,0,.14,'sine',.12);tone(500+i*90,.07,.2,'sine',.1)};
+function chug(ms){hiss(0,.8,3800,.06);let t=.15,gap=.42;const end=ms/1000-.5;while(t<end){hiss(t,.16,520,.16);gap=t<end*.55?Math.max(.17,gap*.86):gap*1.13;t+=gap}hiss(end,.7,4200,.05)}
 
 // ---- The game ----
-const BEAT=1000; // spelling and counting clips say one thing each beat (tools/voice.py)
-let mode='abc',load=null,at=0,misses=0,busy=true,going=false,run=0,idle=0,last='';
-// The empty space keeps its letter secret, so he has to listen. It shows as help after two misses, or when sound is off.
-const seen=()=>!sound||misses>1;
-const find=()=>'find-'+load.items[at];
-
-// The newest few trains he is still learning, weakest first; another joins once he knows most of these.
+// Two stops for each sound. First: which letter says it? That letter's wagon hooks on, and a thing that starts
+// with the sound climbs aboard. Then: what else starts with it? After that a tunnel, and the next sound.
+const OPEN=6; // how many sounds he starts with; another joins when he knows the ones he has
+let now=null,act='',misses=0,busy=true,going=false,run=0,idle=0,last='',left=0;
+let choices=[],aboard=[],car=null;
 function next(){
-  if(mode==='name')return{key:'your-name',items:[...store.name]};
-  const all=mode==='abc'?WORDS:COUNTS,skill=w=>w.items.reduce((n,s)=>n+know(s),0)/w.items.length;
-  let n=mode==='abc'?3:2;while(n<all.length&&all.slice(0,n).every(w=>skill(w)>=1.5))n++;
-  const open=shuffle(all.slice(0,n).filter(w=>w.key!==last));
-  return Math.random()<.7?open.sort((a,b)=>skill(a)-skill(b))[0]:open[0];
+  let n=OPEN;while(n<SOUNDS.length&&SOUNDS.slice(0,n).every(s=>know(s.id)>=2))n++;
+  const open=shuffle(SOUNDS.slice(0,n).map(s=>s.id).filter(s=>s!==last));
+  return Math.random()<.65?open.sort((a,b)=>know(a)-know(b))[0]:open[0];
 }
-function others(s){
-  const pool=/\d/.test(s)?NUM:ABC,near=ALIKE.filter(g=>g.includes(s)).join('');
-  const ok=pool.filter(x=>x!==s&&(know(s)>=3||!near.includes(x)));
-  const met=ok.filter(x=>know(x)||load.items.includes(x));
-  return shuffle([...new Set([...shuffle(met).slice(0,1),...shuffle(ok)])].slice(0,2));
+// Other sounds to choose from: ones already met, and nothing easily mixed up with this one until he knows it well
+function others(s,n){
+  const near=ALIKE.filter(g=>g.includes(s)).join(''),met=SOUNDS.filter((x,i)=>x.id!==s&&(i<OPEN||know(x.id))).map(x=>x.id),far=met.filter(x=>!near.includes(x));
+  return shuffle(know(s)>=3?met:far).slice(0,n);
 }
-function size(){const n=load?load.items.length:3;
-  $('line').style.setProperty('--u',Math.min((innerWidth-16)/(n+1.3),$('line').clientHeight*.42,200)+'px')}
-function slots(){load.items.forEach((s,i)=>{if(i<at)return;const el=$('s'+i);el.className='slot'+(i===at?' now':'');el.innerHTML=empty(!sound||i===at&&seen()?s:'',i===at)})}
-function arrive(){
-  run++;clearTimeout(idle);hush();
-  load=next();last=load.key;at=0;misses=0;busy=true;
-  // The picture is there from the start; the written word waits until the end so it can't give the letters away.
-  $('pic').className='';$('pic').innerHTML=mode==='num'?'':`<svg viewBox="0 0 100 100" role="img" aria-label="${PIC[load.key]?load.key:'star'}">${PIC[load.key]||starPic}</svg>`;
-  $('yard').innerHTML='';
-  const T=$('train');T.className='in';
-  T.innerHTML=`<button id="engine" aria-label="Say it again"><svg viewBox="0 0 130 100" aria-hidden="true">${engine}</svg></button>`+load.items.map((s,i)=>`<div class="slot" id="s${i}"></div>`).join('');
-  $('engine').onclick=()=>{if(!going)return start();restart($('engine'),'hop');puff();if(!busy)ask()};
-  $('train').onclick=e=>{if(!busy&&e.target.closest('.slot.now'))ask()};
-  size();slots();void T.offsetWidth;T.className='';
-  if(going){chug();const me=run;setTimeout(()=>{if(me===run)deal()},still?100:1300)}
-  else{$('yard').innerHTML=`<button id="go" aria-label="Start"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#2fa84a" stroke="#fff" stroke-width="5"/><path d="M38 27L74 50L38 73Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/></svg></button>`;$('go').onclick=start}
-  for(const s of load.items)if(ac||going)clip('find-'+s);
-}
-function start(){audio()?.resume();going=true;whistle();puff();$('yard').innerHTML='';const me=run;setTimeout(()=>{if(me===run)deal()},still?100:900)}
-function deal(){
-  misses=0;slots();
-  const s=load.items[at],c=shuffle(COLORS);
-  $('yard').innerHTML=shuffle([s,...others(s)]).map((x,i)=>`<button class="car" data-s="${x}" data-c="${c[i]}" aria-label="${x.toUpperCase()}">${car(x,c[i])}</button>`).join('');
-  for(const b of document.querySelectorAll('.car')){hands(b);clip('thats-'+b.dataset.s)}
-  clip('name-'+s);if(at===load.items.length-1){clip(load.key);clip('aboard')}
-  busy=false;ask();
-}
-function ask(...first){say(...first,find());rest(0)}
-// If nothing happens, ask again; then show which car. After that, wait quietly.
-function rest(n){clearTimeout(idle);if(n<2)idle=setTimeout(()=>{if(busy||document.hidden)return;if(n)hint();say(find());rest(n+1)},11000)}
-function hint(){const b=document.querySelector(`.car[data-s="${load.items[at]}"]`);if(b)restart(b,'hint')}
-function puff(){$('smoke').innerHTML=[0,1,2].map(i=>`<circle class="puff" style="animation-delay:${i*.18}s" cx="29" cy="4" r="11" fill="#fff" stroke="#22223a" stroke-width="2"/>`).join('')}
+const prompt=first=>act==='letter'?[...(first?['which']:[]),'sound-'+now.id]:[...(first?['starts']:[]),'sound-'+now.id];
+function ask(first,...before){say(...before,...prompt(first));nod();rest(0)}
+function nod(){if(act==='things'&&car)rail.hop(car)}
+// If nothing happens, ask again; then show which one. After that, wait quietly.
+function rest(n){clearTimeout(idle);if(n<2)idle=setTimeout(()=>{if(busy||document.hidden)return rest(n);if(n)hint();say(...prompt(!n));rest(n+1)},12000)}
+async function hint(){const c=choices.find(c=>c.right&&!c.gone);for(let i=0;c&&!c.gone&&i<3;i++)await rail.hop(c.o)}
 
-async function choose(b){
-  if(busy)return;
-  clearTimeout(idle);
-  const s=b.dataset.s,me=run;
-  if(s!==load.items[at]){
-    learn(load.items[at],-1);misses++;
-    b.style.transform='';restart(b,'no');tone(220,0,.2);
-    slots();if(misses>1)hint();
-    ask('thats-'+s);return;
-  }
-  busy=true;hush();
-  if(!misses)learn(s,1);
-  const slot=$('s'+at),from=b.firstChild.getBoundingClientRect(),to=slot.getBoundingClientRect();
-  b.style.visibility='hidden';slot.className='slot';slot.innerHTML=car(s,b.dataset.c);
-  if(!still){
-    const g=slot.cloneNode(true);g.removeAttribute('id');g.style.cssText=`position:fixed;left:0;top:0;width:${to.width}px;height:${to.height}px;transform-origin:0 0;z-index:5;pointer-events:none`;document.body.append(g);slot.style.visibility='hidden';
-    await g.animate([{transform:`translate(${from.left}px,${from.top}px) scale(${from.width/to.width})`},{transform:`translate(${to.left}px,${to.top}px)`}],{duration:380,easing:'ease-in-out'}).finished;
-    g.remove();slot.style.visibility='';
-    if(me!==run)return;
-  }
-  clunk();puff();restart(slot,'hop');
-  await say('name-'+s);await wait(250);
-  if(me!==run)return;
-  at++;
-  if(at<load.items.length)deal();else depart(me);
+function lay(list){ // stand the choices on the platform
+  choices=list.map((c,i)=>{const at=rail.spot(i,list.length);c.o.position.copy(at);rail.scene.add(c.o);return{...c,home:at,gone:false}});
+  buttons();
 }
-async function depart(me){
-  $('yard').innerHTML='';
-  const n=load.items.length,num=mode==='num';
-  // Each car hops as its letter is said, then the picture comes up with the word.
-  const b=sound&&ac&&load.key!=='your-name'?await clip(load.key):null;
-  if(me!==run)return;
-  const step=b?BEAT:280;
-  const spoken=load.key==='your-name'?null:say(load.key);
-  for(let i=0;i<n;i++){restart($('s'+i),'hop');if(!spoken)tone(440+i*55);await wait(step);if(me!==run)return}
-  const last=+load.items[n-1];
-  if(num)$('pic').innerHTML=`<svg viewBox="0 0 ${Math.min(last,5)*50} ${last>5?100:50}" role="img" aria-label="${last} stars">${Array.from({length:last},(_,i)=>`<g transform="translate(${i%5*50+2} ${(i/5|0)*50+2}) scale(.46)">${starPic}</g>`).join('')}</svg>`;
-  else{const t=document.createElement('span');t.textContent=load.items.join('').toUpperCase();$('pic').append(t)}
-  $('pic').className=num?'num':'done';
-  if(spoken)await spoken;else await say(load.key);
-  if(me!==run)return;
-  await say('aboard');if(me!==run)return;
-  whistle();puff();await wait(1200);if(me!==run)return;
-  chug();$('train').className='out';
-  await wait(still?1500:3000);if(me!==run)return;
-  arrive();
+function buttons(){
+  const r=Math.max(66,rail.zoom*1.75);
+  $('picks').innerHTML='';
+  for(const c of choices){if(c.gone)continue;const b=document.createElement('button');b.className='pick';b.dataset.id=c.id;if(c.right)b.dataset.right='';b.setAttribute('aria-label',c.label);c.b=b;
+    const p=c.home.clone();p.y+=.85;const [x,y]=rail.where(p);b.style.cssText=`left:${x}px;top:${y}px;width:${r}px;height:${r*1.06}px`;hands(c);$('picks').append(b)}
+  const p=rail.train.position.clone();p.set(3.2,1.3,0);const [x,y]=rail.where(p);$('again').style.cssText=`left:${x}px;top:${y}px;width:${rail.zoom*2.5}px;height:${rail.zoom*2.4}px`;
 }
+function clear(){for(const c of choices)if(!c.gone)c.o.removeFromParent();choices=[];$('picks').innerHTML=''}
+function empty(){for(const o of aboard)o.removeFromParent();aboard=[];if(car){car.removeFromParent();car=null}}
+const alive=me=>me===run;
 
-// Drag a car up to the train, or just tap it.
-function hands(b){
-  let p=null;
-  b.onpointerdown=e=>{if(p||busy)return;p={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};b.classList.remove('hint','no');try{b.setPointerCapture(e.pointerId)}catch(x){}};
+async function trip(me){
+  while(alive(me)){
+    // Stop one: letters
+    now=SOUND[next()];last=now.id;act='letter';misses=0;
+    const words=shuffle(now.words),wrong=others(now.id,know(now.id)?2:1),paints=shuffle([0,1,2,3]);
+    for(const n of ['which','starts','aboard','sound-'+now.id,...wrong.map(x=>'sound-'+x),...words])clip(n);
+    const done=new Promise(ok=>{trip.ok=ok});
+    lay(shuffle([now.id,...wrong]).map((id,i)=>({id,right:id===now.id,label:shown(id),o:letterCar(shown(id),paints[i])})));
+    await Promise.all(choices.map((c,i)=>wait(i*130).then(()=>{if(alive(me)&&!c.gone){plop(i);return rail.pop(c.o)}})));if(!alive(me))return;
+    busy=false;ask(true);
+    await done;if(!alive(me))return;
+    // Something that starts with it climbs aboard
+    const o=thing(words[0]);o.position.copy(rail.spot(1,3));rail.scene.add(o);aboard.push(o);
+    plop(2);await rail.pop(o);if(!alive(me))return;
+    await Promise.all([say('sound-'+now.id,words[0]),wait(350).then(()=>alive(me)&&seat(o,0))]);if(!alive(me))return;
+    await wait(350);if(!alive(me))return;
+    await move(me);if(!alive(me))return;
+
+    // Stop two: things
+    act='things';misses=0;left=2;
+    const odd=others(now.id,know(now.id)?2:1).map(s=>pick(SOUND[s].words)),more=new Promise(ok=>{trip.ok=ok});
+    for(const w of odd)clip(w),clip('sound-'+OWNER[w]);
+    lay(shuffle([words[1],words[2],...odd]).map(w=>({id:w,right:OWNER[w]===now.id,label:w,o:thing(w)})));
+    for(const c of choices)c.o.scale.setScalar(.001);
+    busy=false;rest(0);
+    (async()=>{ // each says its name; he can choose before they finish
+      const t=talk;let mark=t;
+      for(const c of choices){if(!alive(me)||talk!==mark){for(const d of choices)if(!d.gone&&d.o.scale.x<.1)rail.pop(d.o);return}rail.pop(c.o);const s=say(c.id);mark=talk;if(!await s){for(const d of choices)if(!d.gone&&d.o.scale.x<.1)rail.pop(d.o);return}}
+      if(alive(me)&&!busy&&talk===mark)ask(true);
+    })();
+    await more;if(!alive(me))return;
+    // All of them together, then off through the tunnel
+    say('sound-'+now.id);await rail.hop(car);await wait(sound?500:0);if(!alive(me))return;
+    for(let i=0;i<3;i++){const s=say(words.find(w=>w===aboard[i].word)||words[0]);rail.hop(aboard[i]);await s;if(!alive(me))return}
+    await say('aboard');if(!alive(me))return;
+    await move(me,empty);
+  }
+}
+async function move(me,inside){
+  clear();busy=true;clearTimeout(idle);
+  whistle();await wait(still?100:750);if(!alive(me))return;
+  chug(inside?6200:3900);await rail.travel(inside);if(!alive(me))return;
+  await wait(200);
+}
+async function seat(o,i){
+  await rail.jump(o,rail.SEATS[i],{size:.78,high:2.1});o.removeFromParent();rail.train.add(o);tone(190,0,.1,'square',.05);rail.steam(.12);
+}
+async function choose(c){
+  if(busy||c.gone)return;
+  clearTimeout(idle);const me=run,s=now.id;
+  if(!c.right){
+    misses++;if(act==='letter')learn(s,-1);
+    tone(220,0,.2);
+    rail.jump(c.o,c.home,{ms:260,high:.2}).then(()=>rail.shake(c.o));
+    // "dog ... d" and then "sss" again, so he can hear the difference
+    ask(false,...(act==='letter'?['sound-'+c.id]:[c.id,'sound-'+OWNER[c.id]]));
+    if(misses>1)wait(1400).then(()=>{if(alive(me)&&!busy)hint()});
+    return;
+  }
+  busy=true;hush();c.gone=true;c.b.remove();
+  if(act==='letter'){
+    if(!misses)learn(s,1);
+    const o=c.o;say('sound-'+s);
+    await rail.jump(o,rail.HOOK,{high:2.4,ms:850});if(!alive(me))return o.removeFromParent();
+    rail.train.add(o);o.hooked=true;car=o;clunk();rail.chuff();rail.steam(.3);
+    await rail.hop(o);if(!alive(me))return;
+    clear();trip.ok();
+  }else{
+    c.o.word=c.id;aboard.push(c.o);const n=3-left;left--;
+    const said=say('sound-'+s,c.id);await seat(c.o,n);if(!alive(me))return;
+    rail.chuff();await said;if(!alive(me))return;
+    await wait(250);if(!alive(me))return;
+    if(left){misses=0;busy=false;ask(false)}else trip.ok();
+  }
+}
+function start(){
+  if(going)return;audio()?.resume();going=true;$('go')?.remove();begin();
+}
+function begin(){const me=++run;clear();empty();busy=true;hush();clearTimeout(idle);whistle();rail.steam(.6);Promise.all([rail.arriving,wait(still?100:1200)]).then(()=>{if(alive(me))trip(me)})}
+function ready(){$('stage').insertAdjacentHTML('beforeend',`<button id="go" aria-label="Start"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#2fa84a" stroke="#fff" stroke-width="5"/><path d="M38 27L74 50L38 73Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/></svg></button>`);$('go').onclick=start}
+$('again').onclick=()=>{if(!going)return start();rail.chuff();hiss(0,.25,520,.16);if(!busy)ask(true)};
+
+// Tap a choice, or drag it to the train.
+function hands(c){
+  const b=c.b;let p=null;
+  b.onpointerdown=e=>{if(p||busy)return;p={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};try{b.setPointerCapture(e.pointerId)}catch(x){}};
   b.onpointermove=e=>{
-    if(!p||e.pointerId!==p.id)return;
-    const x=e.clientX-p.x,y=e.clientY-p.y;
-    if(Math.hypot(x,y)>14)p.moved=true;
-    if(p.moved){clearTimeout(idle);b.style.zIndex=3;b.style.transform=`translate(${x}px,${y}px)`}
+    if(!p||e.pointerId!==p.id||busy)return;
+    if(Math.hypot(e.clientX-p.x,e.clientY-p.y)>14)p.moved=true;
+    if(p.moved){clearTimeout(idle);const r=$('view').getBoundingClientRect(),f=rail.floor(e.clientX-r.left,e.clientY-r.top+rail.zoom*.5);c.o.position.set(f.x,1.1,f.z)}
   };
   b.onpointerup=e=>{
     if(!p||e.pointerId!==p.id)return;
-    const {moved}=p;p=null;
-    if(!moved||e.clientY<$('yard').getBoundingClientRect().top)choose(b);else rest(0);
-    b.style.transform='';b.style.zIndex='';
+    const {moved}=p;p=null;if(busy)return;
+    if(!moved||c.o.position.z<2.1)choose(c);else{rail.jump(c.o,c.home,{ms:260,high:.2});rest(0)}
   };
-  b.onpointercancel=()=>{p=null;b.style.transform='';b.style.zIndex=''};
-  b.onclick=e=>{if(e.detail===0)choose(b)};
+  b.onpointercancel=()=>{if(p&&!busy)rail.jump(c.o,c.home,{ms:200,high:0});p=null};
+  b.onclick=e=>{if(e.detail===0)choose(c)};
 }
 
 // ---- Grown-ups: your own voice, kept on the iPad as {rate, pcm} per clip ----
-const SAY=[...Object.keys(PIC).map(w=>[w,w[0].toUpperCase()+w.slice(1)+'!']),['aboard','All aboard!','As the train leaves'],['your-name','Their name!','After the name train, like “You spelled Sam!”']];
+const name=w=>({yoyo:'Yo-yo'}[w]||w[0].toUpperCase()+w.slice(1));
+const PARTS=[['Letter sounds',SOUNDS.map(s=>['sound-'+s.id,`${s.id.toUpperCase()}: “${s.say}”`,s.tip])],
+ ['What the train says',[['which','Which letter says…','A sound comes right after'],['starts','What starts with…','A sound comes right after'],['aboard','All aboard the train!','As the train leaves']]],
+ ['Things',SOUNDS.flatMap(s=>s.words).map(w=>[w,name(w)+'!'])]];
+const SAY=PARTS.flatMap(p=>p[1]);
 const db=new Promise((ok,no)=>{try{const q=indexedDB.open('letter-train',1);q.onupgradeneeded=()=>q.result.createObjectStore('voice');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});
 db.catch(()=>{});
 const change=async f=>{const d=await db;return new Promise((ok,no)=>{const t=d.transaction('voice','readwrite');f(t.objectStore('voice'));t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)})};
@@ -353,11 +303,11 @@ async function keep(entries){
   navigator.storage?.persist?.().catch(()=>{});
 }
 // Finds the spoken part, drops the quiet and the button taps around it, and evens out the loudness.
-function tidy(x,r){
+function tidy(x,r,short){
   const h=r/100|0,e=[];for(let i=0;i+h<=x.length;i+=h){let q=0;for(let j=i;j<i+h;j++)q+=x[j]*x[j];e.push(Math.sqrt(q/h))}
   const top=Math.max(0,...e),floor=[...e].sort((a,b)=>a-b)[e.length/10|0]||0;if(top<.0006||top<floor*3)return null;
   const runs=[];e.forEach((v,i)=>{if(v<Math.max(top*.018,Math.min(floor*2.5,top*.2)))return;const l=runs.at(-1);if(l&&i-l.b<35){l.b=i;l.q+=v*v}else runs.push({a:i,b:i,q:v*v})});
-  const s=runs.filter(l=>l.b-l.a>=8).sort((a,b)=>b.q-a.q)[0];if(!s)return null;
+  const s=runs.filter(l=>l.b-l.a>=(short?2:8)).sort((a,b)=>b.q-a.q)[0];if(!s)return null;
   const y=x.slice(Math.max(0,s.a-4)*h,(s.b+12)*h);
   let pk=0,q=0;for(const v of y){pk=Math.max(pk,Math.abs(v));q+=v*v}
   const g=Math.min(.95/pk,.16/Math.sqrt(q/y.length)),f=Math.min(r*.01|0,y.length>>1),pcm=new Int16Array(y.length);
@@ -366,7 +316,9 @@ function tidy(x,r){
 }
 let mic=null,rec=null;
 function rows(){
-  $('list').innerHTML=SAY.map(([k,t,h])=>{const on=rec?.key===k,has=mine.has(k);return `<li data-k="${k}"><span>${t}${h?`<small>${h}</small>`:''}</span><button class="rec${on?' on':''}" ${rec&&!on?'disabled':''}>${on?'Stop':'Record'}</button><button class="play" aria-label="Play ${t}" ${rec?'disabled':''}>Play</button><button class="undo" aria-label="Remove your recording of ${t}" ${rec||!has?'disabled':''}>Undo</button></li>`}).join('');
+  const row=([k,t,h])=>{const on=rec?.key===k,has=mine.has(k);return `<li data-k="${k}"><span>${t}${h?`<small>${h}</small>`:''}</span><button class="rec${on?' on':''}" ${rec&&!on?'disabled':''}>${on?'Stop':'Record'}</button><button class="play" aria-label="Play ${t}" ${rec?'disabled':''}>Play</button><button class="undo" aria-label="Remove your recording of ${t}" ${rec||!has?'disabled':''}>Undo</button></li>`};
+  $('list').innerHTML=PARTS.map(([t,list])=>`<li class="part">${t}</li>`+list.map(row).join('')).join('');
+  $('big').setAttribute('aria-pressed',!store.small);$('small').setAttribute('aria-pressed',!!store.small);
 }
 // Reads the microphone sample by sample. Safari's own recorder runs alongside as a backup.
 async function listen(me){
@@ -380,7 +332,7 @@ async function listen(me){
     off.gain.value=0;src.connect(tap);tap.connect(off);off.connect(cx.destination);
     tap.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);got.push(new Float32Array(d));let pk=0;for(const v of d)pk=Math.max(pk,Math.abs(v));$('level').style.transform=`scaleX(${Math.min(1,Math.sqrt(pk)*1.2)})`};
     try{m=new MediaRecorder(stream);m.ondataavailable=e=>bits.push(e.data);saved=new Promise(ok=>{m.onstop=m.onerror=ok});m.start()}catch(e){m=null}
-    note('Recording. Say it big!');
+    note(me.short?'Recording. Just the sound.':'Recording. Say it big!');
     await new Promise(ok=>{me.stop=ok;me.timer=setTimeout(ok,6000)});clearTimeout(me.timer);
     await wait(120); // the last block is still on its way
     tap.onaudioprocess=null;
@@ -388,11 +340,11 @@ async function listen(me){
     await Promise.race([saved,wait(1500)]);
     if(me.drop)return null;
     const x=new Float32Array(got.reduce((n,g)=>n+g.length,0));let at=0;for(const g of got){x.set(g,at);at+=g.length}
-    let v=x.length?tidy(x,cx.sampleRate):null;
+    let v=x.length?tidy(x,cx.sampleRate,me.short):null;
     const size=bits.reduce((n,b)=>n+b.size,0);
     if(!v&&size)try{
       const raw=await new Blob(bits,{type:m.mimeType}).arrayBuffer(),b=await new Promise((y,n)=>cx.decodeAudioData(raw,y,n));
-      v=tidy(b.getChannelData(0),b.sampleRate);
+      v=tidy(b.getChannelData(0),b.sampleRate,me.short);
     }catch(e){}
     let pk=0;for(const q of x)pk=Math.max(pk,Math.abs(q));
     me.info=`${got.length} blocks, level ${pk.toFixed(4)}, ${cx.sampleRate} Hz, ${cx.state}, mic ${track.readyState}${track.muted?' muted':''}, backup ${m?m.mimeType+' '+size:'none'}`;
@@ -401,7 +353,7 @@ async function listen(me){
 }
 async function record(k){
   if(rec){rec.stop?.();return}
-  hush();note('Starting the microphone…');const me=rec={key:k};rows();
+  hush();note('Starting the microphone…');const me=rec={key:k,short:k.startsWith('sound-')};rows();
   let v=null,err=null;
   // The game's own sound is paused meanwhile: iPad can hand over silence if it is set up for playing only.
   try{session('play-and-record');await ac?.suspend?.();v=await listen(me)}catch(e){err=e}
@@ -420,12 +372,12 @@ async function record(k){
 }
 function closeMic(){mic?.getTracks().forEach(t=>t.stop());mic=null;session('playback')}
 function grownups(){
-  run++;busy=true;clearTimeout(idle);hush();$('tip').hidden=true;$('train').getAnimations({subtree:true}).forEach(a=>a.cancel());
+  run++;busy=true;clearTimeout(idle);hush();$('tip').hidden=true;rail.pause(true);
   note('');rows();$('voice').showModal();$('voice').scrollTop=0;
 }
-$('voice').onclose=()=>{if(rec){rec.drop=true;rec.stop?.();rec=null}closeMic();hush();arrive()};
+$('voice').onclose=()=>{if(rec){rec.drop=true;rec.stop?.();rec=null}closeMic();hush();rail.pause(false);if(going)begin()};
 $('vdone').onclick=()=>$('voice').close();
-$('vname').onclick=()=>{$('voice').close();rename()};
+for(const k of ['big','small'])$(k).onclick=()=>{store.small=k==='small';save();rows()};
 $('list').onclick=async e=>{
   const b=e.target.closest('button'),k=b?.closest('li').dataset.k;if(!k)return;
   if(b.classList.contains('rec'))return record(k);
@@ -462,27 +414,12 @@ $('vfile').onchange=async()=>{
   g.onpointerup=g.onpointerleave=g.onpointercancel=off;g.onclick=e=>{if(e.detail===0)grownups()}}
 
 // ---- Buttons ----
-function setMode(m){
-  if(going)audio()?.resume();
-  if(m==='name'&&!store.name)return rename();
-  mode=m;for(const k of ['abc','num','name'])$('m-'+k).setAttribute('aria-pressed',k===m);
-  arrive();
-}
-function rename(){$('nm').value=(store.name||'').toUpperCase();$('ask').returnValue='';$('ask').showModal()}
-$('ask').onclose=()=>{
-  if($('ask').returnValue!=='ok')return;
-  store.name=$('nm').value.normalize('NFD').replace(/[^a-z]/gi,'').toLowerCase().slice(0,10);save();
-  setMode(store.name?'name':'abc');
-};
-// Return on the keyboard should save, not press the first button.
-$('nm').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('ask').close('ok')}};
-for(const k of ['abc','num','name'])$('m-'+k).onclick=()=>setMode(k);
-$('snd').onclick=()=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);if(!sound)hush();else if(going){audio()?.resume();if(!busy)ask()}if(!busy)slots()};
+$('snd').onclick=()=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);if(!sound)hush();else if(going){audio()?.resume();if(!busy)ask(true)}};
 // iPad pauses sound when the app is left; wake it on the next touch.
 addEventListener('pointerdown',()=>{if(going&&ac&&ac.state!=='running')ac.resume()},true);
-addEventListener('resize',size);
-setMode('abc');
-}
+new ResizeObserver(()=>{rail.size();buttons()}).observe($('stage'));
+rail.size();buttons();ready();
+if(location.hash==='#test')window.test={rail,get now(){return now},get act(){return act},get busy(){return busy},get aboard(){return aboard.length}};
 </script>
 <script src="../../app.js"></script>
 </body>

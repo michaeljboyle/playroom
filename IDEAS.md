@@ -6,12 +6,13 @@ For all of them: work on about 4 letters or numbers at a time, and bring back th
 
 ## Letter Train (built: `games/letter-train`)
 
+Phonics, not spelling: one letter, one sound. At one stop he finds the letter for a sound, at the next he loads the things that start with it.
+
 Still to try:
 
-- Big B on the train, little b on the cars
-- Crates to count, with numerals on the cars
-- Numbers up to 20
-- A parent's own voice for the letters and questions too, not just the finished words
+- Push Together: three wagons say "sss", "a", "t" and he pushes them together to hear "sat". Could open once he knows s, a, t, p, i and n
+- Sound Tracks: drive the train along a track shaped like a giant letter while it hums the sound
+- Two-letter sounds: sh, ch, th
 
 ## Rocket Countdown (built: `games/rocket-countdown`)
 
