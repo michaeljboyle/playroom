@@ -21,13 +21,18 @@ CLIPS = {'which': ('Which letter says...', 'lively'), 'starts': ('What starts wi
 TRAIN = re.findall(r"^  \['(\w)', '\w+', '([^']+)'", (Path(__file__).resolve().parent.parent / 'games/letter-train/things.js').read_text(), re.M)
 WORDS = [w for _, words in TRAIN for w in words.split()]
 GENTLE = 'ant bus igloo iguana jam nut ostrich sock tent yoyo'.split()
+# "D goes", said just before the sound. Letter names are given as sounds, so "A" is never read as "uh".
+LETTERS = dict(a='ˈA', b='bˈi', c='sˈi', d='dˈi', e='ˈi', f='ˈɛf', g='ʤˈi', h='ˈAʧ', i='ˈI', j='ʤˈA',
+  k='kˈA', l='ˈɛl', m='ˈɛm', n='ˈɛn', o='ˈO', p='pˈi', q='kjˈu', r='ˈɑɹ', s='ˈɛs', t='tˈi', u='jˈu',
+  v='vˈi', w='dˈʌbᵊlju', x='ˈɛks', y='wˈI', z='zˈi')
+SPOKEN = {f'goes-{x}': f'{LETTERS[x]} ɡˈOz' for x, _ in TRAIN}
 # Stand-in letter sounds, cut out of a word. Hold: the first sound, drawn out. Puff: only up to where the voice
 # starts. Tap: that and a sliver of voice. Open: a vowel. A person's own recording is better than any of these.
 SOUNDS = dict(s=('hold', 'sssˈʌn'), m=('hold', 'mmmˈʌn'), n=('hold', 'nnnˈʌn'), r=('hold', 'ɹɹɹˈʌn'), f=('hold', 'fffˈʌn'), l=('hold', 'lllˈʌk'),
   v=('hold', 'vvvˈæn'), z=('hold', 'zzzˈu'), t=('puff', 'tˈɑp'), p=('puff', 'pˈɑp'), c=('puff', 'kˈɑp'), h=('puff', 'hˈɑt'),
   b=('tap', 'bˈʌd'), d=('tap', 'dˈʌk'), g=('tap', 'ɡˈʌm'), j=('tap', 'ʤˈʌmp'), w=('tap', 'wˈʌn'), y=('tap', 'jˈʌk'),
   a=('open', 'ˈæt'), i=('open', 'ˈɪt'), o=('open', 'ˈɑt'), e=('open', 'ˈɛt'), u=('open', 'ˈʌt'))
-for x, _ in TRAIN: CLIPS[f'sound-{x}'] = (x, 'sound')
+for x, _ in TRAIN: CLIPS |= {f'sound-{x}': (x, 'sound'), f'goes-{x}': ([f'goes-{x}'], 'paced')}
 ROCKET, STARS = {}, {}
 for i, w in enumerate(NUMBERS, 1):
     said = {f'find-{i}': (f'Can you find the number {w}?', False), f'thats-{i}': (f"That's {w}.", False),
@@ -74,7 +79,7 @@ cache = {}
 def part(x):
     """One letter or word, cut from "Yes. X." at the pause, which keeps lone vowels clean."""
     if x not in cache:
-        a, rate = speak('jˈɛs. ' + tts.tokenizer.phonemize({'yoyo': 'yo-yo'}.get(x, x), 'en-us') + '.', True, .8)
+        a, rate = speak('jˈɛs. ' + (SPOKEN.get(x) or tts.tokenizer.phonemize({'yoyo': 'yo-yo'}.get(x, x), 'en-us')) + '.', True, .8)
         step = rate // 200
         level = np.array([np.abs(a[i:i + step]).max() for i in range(0, len(a) - step, step)]) / np.abs(a).max()
         edges = np.flatnonzero(np.diff(np.r_[0, level < .03, 0]))

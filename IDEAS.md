@@ -6,7 +6,7 @@ For all of them: work on about 4 letters or numbers at a time, and bring back th
 
 ## Letter Train (built: `games/letter-train`)
 
-Phonics, not spelling: one letter, one sound. At one stop he finds the letter for a sound, at the next he loads the things that start with it.
+Phonics, not spelling: one letter, one sound. At one stop he finds the letter for a sound, at the next he loads the things that start with it. Answers name the letter too: "D goes d". Every sound gets a turn before any repeats, and missed ones get an extra turn, spaced out.
 
 Still to try:
 

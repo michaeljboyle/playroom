@@ -4,7 +4,7 @@ self.GAMES = [
   { id: 'color-mixing', name: 'Color mixing', color: '#ffd51c', ink: '#22223a' },
   { id: 'finger-painting', name: 'Finger painting', color: '#1f5cd8', ink: '#ffffff' },
   { id: 'letter-train', name: 'Letter train', color: '#ffb3c7', ink: '#22223a', files: ['scene.js', 'things.js', 'glyphs.js', 'three.module.min.js', 'three.core.min.js', ...[
-    ...[...'satpinmdgoceruhbfljvwyz'].map(s => `sound-${s}`),
+    ...[...'satpinmdgoceruhbfljvwyz'].flatMap(s => [`sound-${s}`, `goes-${s}`]),
     ...'sun sock saturn apple ant astronaut taxi tent turtle pig pizza penguin igloo iguana ink nest nut net moon mouse mushroom dog duck dinosaur goat gift ghost octopus olive ostrich cat car cake egg elephant engine rocket robot rabbit umbrella up underpants hat house helicopter bus boat ball fish fox fire lion ladder lemon jet jam jellyfish van volcano vase worm watermelon wheel yoyo yarn yak zebra zipper zero'.split(' '),
     'which', 'starts', 'aboard',
   ].map(f => `voice/${f}.mp3`)] },
